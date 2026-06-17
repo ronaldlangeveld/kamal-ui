@@ -91,6 +91,12 @@ class TopologyTest < ActiveSupport::TestCase
     assert_not Topology.orphaned_route?(domain, %w[blog-web-deadbeef])
   end
 
+  test "orphaned_route?: a blank-service route is never orphaned (not removable)" do
+    domain = Topology::Domain.new(host: "x.example.com", service: nil)
+    assert_not Topology.orphaned_route?(domain, %w[blog-web-1])
+    assert_not Topology.orphaned_route?(domain, [])
+  end
+
   test "orphaned_route?: a route with no backing container IS orphaned" do
     domain = Topology::Domain.new(host: "pixelglass.app", service: "pixelglass-web")
     names  = %w[blog-web-a1b2c3d api-web-f9e8d7c]

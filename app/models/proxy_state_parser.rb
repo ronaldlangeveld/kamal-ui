@@ -38,13 +38,22 @@ class ProxyStateParser
 
   private
 
-  # kamal-proxy.state is typically { "<service>" => {…} } or an array of entries.
+  # The real kamal-proxy.state is a JSON ARRAY of {"name": …, "options": {…}, …}
+  # objects (the service name is the top-level "name" field). Some builds may use
+  # a {"<name>" => {…}} hash instead; we handle both. "service" and the hash key
+  # are fallbacks only.
   def services
     case @data
-    when Hash  then @data.map { |name, entry| [ entry["service"] || name, entry ] }
-    when Array then @data.map { |entry| [ entry["service"], entry ] }
+    when Hash  then @data.map { |key, entry| [ service_name(entry, key), entry ] }
+    when Array then @data.map { |entry| [ service_name(entry, nil), entry ] }
     else []
     end
+  end
+
+  def service_name(entry, key)
+    return key unless entry.is_a?(Hash)
+
+    entry["name"].presence || entry["service"].presence || key
   end
 
   def rows_for(service, entry)

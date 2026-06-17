@@ -1,6 +1,6 @@
-{
-  "blog": {
-    "service": "blog",
+[
+  {
+    "name": "blog",
     "active_targets": ["10.0.0.4:3000"],
     "options": {
       "hosts": ["blog.acme.com", "www.acme.com"],
@@ -10,8 +10,8 @@
     },
     "pause_controller": { "state": 0 }
   },
-  "api": {
-    "service": "api",
+  {
+    "name": "api",
     "active_targets": ["10.0.0.5:4000"],
     "options": {
       "hosts": ["api.acme.com"],
@@ -21,8 +21,8 @@
     },
     "pause_controller": { "state": 1 }
   },
-  "status": {
-    "service": "status",
+  {
+    "name": "status",
     "active_targets": ["10.0.0.6:8080"],
     "options": {
       "hosts": [],
@@ -31,4 +31,4 @@
     },
     "pause_controller": { "state": 2 }
   }
-}
+]

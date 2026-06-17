@@ -50,6 +50,10 @@ module Topology
   # removable), the safe direction. `container_names` is every container's
   # short_name (incl. exited); see DockerClient#container_names.
   def orphaned_route?(domain, container_names)
+    # A route we can't name can't be targeted for removal — never "orphaned",
+    # so the UI never tries to build a remove path for it.
+    return false if domain.service.blank?
+
     prefix = "#{domain.service}-"
     Array(container_names).none? { |name| name.to_s.start_with?(prefix) }
   end

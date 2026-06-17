@@ -44,6 +44,16 @@ class ProxyStateParserTest < ActiveSupport::TestCase
     assert_equal "10.0.0.5:4000", api.target
   end
 
+  test "reads the service from the array 'name' field (real kamal-proxy format)" do
+    assert_equal %w[api blog status], @domains.map(&:service).uniq.sort
+  end
+
+  test "an entry with no name yields a blank service, not a crash" do
+    domains = ProxyStateParser.parse('[{"options":{"hosts":["x.example.com"]}}]')
+    assert_equal "x.example.com", domains.first.host
+    assert domains.first.service.blank?
+  end
+
   test "missing file degrades to empty" do
     assert_equal [], ProxyStateParser.parse_file("/nope/missing.state")
   end
