@@ -66,17 +66,78 @@ Covers `ContainerMapper` (Docker JSON → topology) and `ProxyStateParser` again
 JSON fixtures, `User`/auth, the dashboard auth gate + render, and the lifecycle
 job/`ActionLog` flow.
 
-## Production (real Docker)
+## Deploying (real Docker)
 
-Set `KAMAL_UI_DOCKER_BACKEND=local`. The `Local` backend speaks plain HTTP to a
-`tecnativa/docker-socket-proxy` (so the root-equivalent `docker.sock` is never
-mounted into the app). `config/deploy.yml` wires the `docker-proxy` accessory
-with a tight allowlist (`CONTAINERS`, `START`, `STOP` only), the read-only
-`kamal-proxy-config` volume for the Domains page, and the backend env vars. The
-allowlist is documented in [`PLAN.md` §6a](PLAN.md).
+This repo carries **no host-specific or personal data** — every such value in
+`config/deploy.yml` is read from a gitignored `.env` at deploy time, so it's safe
+to fork and open-source.
 
-Bootstrap the admin on the server by putting `ADMIN_EMAIL` / `ADMIN_PASSWORD` in
-`.kamal/secrets` (never committed) and running `bin/rails kamal_ui:setup` once
-after the first deploy.
+### Configure
+
+```bash
+cp .env.example .env      # then fill in KAMAL_UI_SERVER, KAMAL_UI_DOMAIN, …
+```
+
+`.env` (gitignored) holds non-secret deploy config — server, domain, image,
+registry. **Secrets** stay in `.kamal/secrets`: `RAILS_MASTER_KEY` (already wired
+to `config/master.key`) and, for a hosted registry only, `KAMAL_REGISTRY_PASSWORD`.
+Kamal loads `.env` automatically, and real env vars take precedence (so CI can
+inject the same keys without a file).
+
+### Registry: local (default) or hosted
+
+By default `KAMAL_UI_REGISTRY=localhost:5555` uses a **local registry — no
+account, no auth.** Kamal runs a private `registry:3` on the machine you deploy
+from (bound to `127.0.0.1`) and reverse-tunnels it to the server over SSH, so the
+server pulls from its own `localhost:5555`. Start it once:
+
+```bash
+bin/kamal registry setup   # starts the local registry (re-run after a reboot)
+```
+
+The image is **built on the machine you run `kamal` from**, so use one whose
+Docker can build the server's arch (the config targets `amd64`) — running `kamal`
+on the VPS itself avoids cross-arch builds entirely.
+
+To use a **hosted registry** instead (GHCR, Docker Hub, …), set `KAMAL_UI_REGISTRY`
++ `KAMAL_UI_REGISTRY_USERNAME` in `.env` and put the token in `.kamal/secrets` as
+`KAMAL_REGISTRY_PASSWORD`. (No `registry setup` step needed.)
+
+### Deploy
+
+```bash
+bin/kamal setup        # first time (bootstraps Docker + boots accessories)
+bin/kamal deploy       # subsequent deploys
+```
+
+### How it talks to Docker
+
+The `Local` backend (preset via `KAMAL_UI_DOCKER_BACKEND=local` in `deploy.yml`)
+speaks plain HTTP to a `tecnativa/docker-socket-proxy` accessory, so the
+root-equivalent `docker.sock` is never mounted into the app. The proxy uses a
+tight allowlist (`CONTAINERS`, `START`, `STOP` only) and the Domains page reads a
+read-only mount of the `kamal-proxy-config` volume. See [`PLAN.md` §6a](PLAN.md).
+
+### Create your admin
+
+After the first deploy, create the single admin **inside the running container**.
+Either interactively via the console:
+
+```bash
+bin/kamal console
+# User.create!(email_address: "you@example.com", password: "a-strong-password")
+```
+
+…or the setup task in one shot. Put the command **before** `-e` (otherwise Thor's
+hash option swallows the colon in `kamal_ui:setup`). The `-e` values become
+`--env` on `docker exec` and are **not** written to Kamal's audit log:
+
+```bash
+bin/kamal app exec --reuse "bin/rails kamal_ui:setup" \
+  -e ADMIN_EMAIL:you@example.com ADMIN_PASSWORD:'a-strong-password'
+```
+
+Then sign in at `https://<your-domain>/session/new`. The task is idempotent —
+re-run it to reset the password.
 
 > TLS on the Domains page reflects *configuration* (mode), not live cert status.

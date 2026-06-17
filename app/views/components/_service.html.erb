@@ -35,7 +35,14 @@
       <div class="role__head">
         <%= render "components/icon", name: "layers", size: 14 %>
         <span class="role__name"><%= role.name %></span>
-        <span class="role__badge"><%= role.containers.size %> <%= "replica".pluralize(role.containers.size) %></span>
+        <% if role.down? %>
+          <span class="role__badge" style="color: var(--bad-fg)">down</span>
+        <% else %>
+          <span class="role__badge"><%= pluralize(role.running_count, "replica") %></span>
+        <% end %>
+        <% if role.stale_count.positive? %>
+          <span class="muted" style="font-size: var(--text-2xs)">+<%= role.stale_count %> older</span>
+        <% end %>
       </div>
 
       <div class="crow crow__head" aria-hidden="true">

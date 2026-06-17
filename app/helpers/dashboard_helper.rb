@@ -1,45 +1,61 @@
 # frozen_string_literal: true
 
 module DashboardHelper
-  # Flatten apps + accessories + proxy into every container for rollups.
-  def all_containers(apps, accessories, proxy)
-    list = apps.flat_map(&:containers)
+  # The *current* containers shown across apps + accessories + proxy (retained
+  # old versions are already excluded from app roles).
+  def current_containers(apps, accessories, proxy)
+    list = apps.flat_map { |a| a.roles.flat_map(&:containers) }
     list += accessories.map(&:container)
     list << proxy if proxy
     list.compact
   end
 
   def containers_running(containers)
-    containers.count { |c| c.status == "running" }
-  end
-
-  def containers_healthy(containers)
-    containers.count { |c| c.health == "healthy" }
+    containers.count(&:running?)
   end
 
   def containers_starting(containers)
     containers.count { |c| c.health == "starting" }
   end
 
-  # Per-app header chips: [["2 web", "running"], ["1 job", "starting"]]
+  def containers_unhealthy(containers)
+    containers.count { |c| c.health == "unhealthy" }
+  end
+
+  # Services with at least one role that has no running container.
+  def down_services(apps)
+    apps.select { |a| a.roles.any?(&:down?) }
+  end
+
+  def stale_total(apps)
+    apps.sum { |a| a.roles.sum(&:stale_count) }
+  end
+
+  # Per-app header chips: running count per role, colored by state.
   def service_summary(app)
     app.roles.map do |role|
-      status = role.containers.any? { |c| c.health == "starting" } ? "starting" : "running"
-      [ "#{role.containers.size} #{role.name}", status ]
+      status =
+        if role.down? then "stopped"
+        elsif role.containers.any? { |c| c.health == "starting" } then "starting"
+        else "running"
+        end
+      [ "#{role.running_count} #{role.name}", status ]
     end
   end
 
-  # Overall banner pill status across all containers.
-  def overall_status(containers)
-    return "stopped" if containers.any? { |c| c.status == "exited" }
+  # Overall banner status. Driven by *current* state, not retained history:
+  # a down role or an unhealthy container is "Attention"; a starting container
+  # is "Settling"; otherwise everything's up.
+  def overall_status(apps, containers)
+    return "stopped" if down_services(apps).any? || containers_unhealthy(containers).positive?
     return "starting" if containers_starting(containers).positive?
 
     "running"
   end
 
-  def overall_label(containers)
-    case overall_status(containers)
-    when "running"  then "All healthy"
+  def overall_label(apps, containers)
+    case overall_status(apps, containers)
+    when "running"  then "All up"
     when "starting" then "Settling"
     else "Attention"
     end

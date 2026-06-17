@@ -1,0 +1,83 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# Covers Topology.build_apps — the shared grouping that turns the raw Docker
+# container list (which includes every retained old version + proxy leftovers)
+# into the current deployment view. Built from real-world shapes seen on a live
+# host: multiple retained versions, "_replaced_" drained leftovers, and a
+# fully-down service.
+class TopologyTest < ActiveSupport::TestCase
+  def container(id, status:, role: "web", service: "blog", started_at: Time.current, short_name: nil)
+    Topology::Container.new(
+      id: id, status: status, role: role, service: service, kind: "app",
+      destination: "production", started_at: started_at,
+      short_name: short_name || id, version: id, image: "img:#{id}"
+    )
+  end
+
+  test "keeps only running replicas as current, retains the rest" do
+    containers = [
+      container("blog-web-new1", status: "running", started_at: 1.hour.ago),
+      container("blog-web-new2", status: "running", started_at: 1.hour.ago),
+      container("blog-web-old",  status: "exited",  started_at: 2.days.ago)
+    ]
+
+    web = Topology.build_apps(containers).first.roles.first
+    assert_equal 2, web.containers.size
+    assert web.containers.all?(&:running?)
+    assert_equal 1, web.stale_count
+    assert_not web.down?
+  end
+
+  test "filters out kamal-proxy _replaced_ leftovers entirely" do
+    containers = [
+      container("blog-web-live", status: "running"),
+      container("blog-web-drain", status: "exited",
+                short_name: "blog-web-a1b2c3d_replaced_deadbeef")
+    ]
+
+    web = Topology.build_apps(containers).first.roles.first
+    assert_equal 1, web.containers.size
+    assert_equal 0, web.stale_count, "replaced leftovers must not count as retained"
+    assert_equal "blog-web-live", web.containers.first.id
+  end
+
+  test "a service with no running container is down with one representative" do
+    containers = [
+      container("worker-web-a", status: "exited", service: "worker", started_at: 5.hours.ago),
+      container("worker-web-b", status: "exited", service: "worker", started_at: 2.hours.ago)
+    ]
+
+    role = Topology.build_apps(containers).first.roles.first
+    assert role.down?
+    assert_equal 0, role.running_count
+    assert_equal 1, role.containers.size, "down role keeps one representative"
+    assert_equal "worker-web-b", role.containers.first.id, "the most recent one"
+    assert_equal 1, role.stale_count
+  end
+
+  test "groups by service then role, sorted by service name" do
+    containers = [
+      container("z", status: "running", service: "zebra"),
+      container("a", status: "running", service: "apple", role: "job"),
+      container("a2", status: "running", service: "apple", role: "web")
+    ]
+
+    apps = Topology.build_apps(containers)
+    assert_equal %w[apple zebra], apps.map(&:service)
+    assert_equal %w[job web], apps.first.roles.map(&:name)
+  end
+
+  test "ignores accessory and proxy containers" do
+    containers = [
+      container("blog-web-1", status: "running"),
+      Topology::Container.new(id: "db", kind: "accessory", service: "blog-mysql", status: "running"),
+      Topology::Container.new(id: "kamal-proxy", kind: "proxy", status: "running")
+    ]
+
+    apps = Topology.build_apps(containers)
+    assert_equal 1, apps.size
+    assert_equal "blog", apps.first.service
+  end
+end

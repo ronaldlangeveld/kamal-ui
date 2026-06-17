@@ -16,8 +16,12 @@ class ContainerMapperTest < ActiveSupport::TestCase
     assert_equal "production", blog.destination
     assert_equal %w[job web], blog.roles.map(&:name).sort
     web = blog.roles.find { |r| r.name == "web" }
-    # Two running web + one exited web = 3 grouped under the web role.
-    assert_equal 3, web.containers.size
+    # Two running web are the current replicas; the exited old version is retained
+    # (counted, not listed) so the dashboard isn't cluttered with dead rows.
+    assert_equal 2, web.containers.size
+    assert web.containers.all?(&:running?)
+    assert_equal 1, web.stale_count
+    assert_not web.down?
   end
 
   test "parses version from KAMAL_VERSION env, truncated downstream" do

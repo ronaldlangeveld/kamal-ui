@@ -20,14 +20,7 @@ class DockerClient
     end
 
     def apps
-      @store.containers.values.select { |c| c.kind == "app" }
-            .group_by { |c| [ c.service, c.destination ] }
-            .map do |(service, destination), app_containers|
-        roles = app_containers.group_by(&:role).map do |name, cs|
-          Topology::Role.new(name: name, containers: cs)
-        end
-        Topology::App.new(service: service, destination: destination, roles: roles)
-      end
+      Topology.build_apps(@store.containers.values)
     end
 
     def accessories
@@ -115,6 +108,23 @@ class DockerClient
           c(id: "api-web-2", status: "running", health: "healthy", short_name: "api-web-2b1c0d9",
             version: "f9e8d7c1a2b3c45", image: "ghcr.io/acme/api:latest", started_at: 6.hours.ago,
             ports: [ "80→4000" ], role: "web", service: "api", kind: "app", destination: "production"),
+          # Retained previous version (Kamal keeps old containers for rollback) —
+          # should collapse into the web role's stale count, not show as a replica.
+          c(id: "blog-web-old", status: "exited", health: "none", short_name: "blog-web-0ld9c0d",
+            version: "0ld9c0d4e8b2a17", image: "ghcr.io/acme/blog:prev", started_at: 9.days.ago,
+            ports: [], role: "web", service: "blog", kind: "app", destination: "production"),
+          # kamal-proxy drained leftover — must be filtered out entirely.
+          c(id: "blog-web-replaced", status: "exited", health: "none",
+            short_name: "blog-web-a1b2c3d_replaced_dead00", version: "a1b2c3d9f4e8b21",
+            image: "ghcr.io/acme/blog:latest", started_at: 4.days.ago, ports: [],
+            role: "web", service: "blog", kind: "app", destination: "production"),
+          # A fully-down service: every replica exited (deploy failed / stopped).
+          c(id: "worker-web-1", status: "exited", health: "none", short_name: "worker-web-77a1f02",
+            version: "77a1f02b9c3d4e5", image: "ghcr.io/acme/worker:latest", started_at: 2.hours.ago,
+            ports: [], role: "web", service: "worker", kind: "app", destination: "production"),
+          c(id: "worker-web-2", status: "exited", health: "none", short_name: "worker-web-66b0e91",
+            version: "66b0e91a8d2c3f4", image: "ghcr.io/acme/worker:latest", started_at: 5.hours.ago,
+            ports: [], role: "web", service: "worker", kind: "app", destination: "production"),
           c(id: "blog-mysql", status: "running", health: "healthy", short_name: "blog-mysql",
             version: nil, image: "mysql:8.4", started_at: 12.days.ago, ports: [ "3306" ],
             role: nil, service: "blog", kind: "accessory", destination: "production"),

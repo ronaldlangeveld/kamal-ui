@@ -19,6 +19,25 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_match "kamal-proxy", response.body
   end
 
+  test "dashboard shows current state: retained collapsed, down service surfaced" do
+    sign_in
+    get root_path
+    assert_response :success
+
+    # Retained old versions collapse into a count, not dead rows.
+    assert_select ".role__badge", text: /\A2 replicas\z/   # blog web: 2 running
+    assert_match(/\+1 older/, response.body)                # 1 retained version
+
+    # A fully-down service is surfaced, and drives the Attention banner.
+    assert_select ".service__name", text: "worker"
+    assert_select ".role__badge", text: "down"
+    assert_select ".pill", text: /Attention/
+
+    # Stat labels reflect running/health, not Docker healthchecks.
+    assert_select ".stat__label", text: /Running/
+    assert_select ".stat__label", text: /Health/
+  end
+
   test "app detail shows containers, masked env, and logs" do
     sign_in
     get app_path("blog")

@@ -24,14 +24,7 @@ class ContainerMapper
   end
 
   def apps
-    grouped = containers.select { |c| c.kind == "app" }.group_by { |c| [ c.service, c.destination ] }
-
-    grouped.map do |(service, destination), app_containers|
-      roles = app_containers.group_by(&:role).map do |role_name, role_containers|
-        Topology::Role.new(name: role_name, containers: role_containers)
-      end
-      Topology::App.new(service: service, destination: destination, roles: roles)
-    end
+    Topology.build_apps(containers)
   end
 
   def accessories
