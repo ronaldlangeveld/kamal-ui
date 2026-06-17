@@ -51,6 +51,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".dl dt", text: "DATABASE_URL"
     assert_select ".secret" # secret value masked
     assert_select ".logs"
+    # Live state is wrapped in an auto-refreshing frame that breaks links out to _top.
+    assert_select "turbo-frame#app-state[target=?][data-controller=?]", "_top", "refresh"
   end
 
   test "app detail surfaces retained containers with a Remove action and prune" do

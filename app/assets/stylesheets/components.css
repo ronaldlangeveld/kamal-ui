@@ -658,12 +658,15 @@
 .confirm-pop { position: relative; display: inline-block; }
 .confirm-pop > summary { list-style: none; cursor: pointer; }
 .confirm-pop > summary::-webkit-details-marker { display: none; }
+/* A fixed bottom-centered sheet at every width: position:fixed escapes the
+   table-wrap's overflow (absolute positioning got clipped by it on desktop). */
 .confirm-pop__panel {
-  position: absolute;
-  right: 0;
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
   z-index: var(--z-toast);
-  margin-top: var(--space-2);
-  width: min(320px, calc(100vw - 32px));
+  width: min(400px, calc(100vw - 24px));
   padding: var(--space-4);
   background: var(--bg-elevated);
   border: 1px solid var(--bad-bd);
@@ -729,16 +732,4 @@
   /* Service header wraps: title on top, summary + Open on their own line. */
   .service__head { flex-wrap: wrap; }
   .service__summary { margin-left: 0; width: 100%; }
-
-  /* Destructive popovers become a centered bottom sheet — position:fixed
-     escapes the table-wrap overflow, so they're never clipped. */
-  .confirm-pop__panel {
-    position: fixed;
-    left: 50%;
-    right: auto;
-    bottom: var(--space-4);
-    transform: translateX(-50%);
-    width: min(400px, calc(100vw - 24px));
-    margin-top: 0;
-  }
 }

@@ -22,6 +22,14 @@
   </div>
 </div>
 
+<%# Live state (containers + lifecycle) auto-refreshes so actions reflect without
+    a manual reload. target=_top keeps inner links navigating the page; the
+    refresh pauses while a confirm popover is open (see the refresh controller). %>
+<turbo-frame id="app-state" target="_top"
+    data-controller="refresh"
+    data-refresh-interval-value="5000"
+    data-refresh-url-value="<%= app_path(@app.service) %>">
+
 <%# ---- Containers ---- %>
 <div class="section">
   <div class="section__head"><span class="section__title">Containers</span></div>
@@ -78,6 +86,7 @@
     </div>
   </div>
 <% end %>
+</turbo-frame>
 
 <%# ---- Inspect (env) ---- %>
 <div class="section">
