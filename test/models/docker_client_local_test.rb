@@ -41,4 +41,34 @@ class DockerClientLocalTest < ActiveSupport::TestCase
     c.define_singleton_method(:get_raw) { |_path, _query = {}| raise DockerClient::Error, "404" }
     assert_equal [], c.logs("gone")
   end
+
+  test "stats parses cpu%, mem bytes and mem% from the engine document" do
+    c = client
+    body = file_fixture("container_stats.json").read
+    c.define_singleton_method(:stats_request) { |_path, _query = {}| body }
+
+    stats = c.stats("blog-web-1")
+    assert_equal 20.0, stats[:cpu_pct]
+    assert_equal 100_000_000, stats[:mem_bytes]
+    assert_equal 2_147_483_648, stats[:mem_limit]
+    assert_in_delta 4.66, stats[:mem_pct], 0.01
+  end
+
+  test "stats cpu guard: nil when there is no prior (precpu) reading" do
+    c = client
+    doc = JSON.parse(file_fixture("container_stats.json").read)
+    doc["precpu_stats"]["system_cpu_usage"] = 0
+    c.define_singleton_method(:stats_request) { |_path, _query = {}| JSON.generate(doc) }
+
+    stats = c.stats("blog-web-1")
+    assert_nil stats[:cpu_pct], "no bogus cpu% on the first sample"
+    # Memory is still computed even when cpu% is unavailable.
+    assert_equal 100_000_000, stats[:mem_bytes]
+  end
+
+  test "stats returns nil (never raises) when the engine is unreachable" do
+    c = client
+    c.define_singleton_method(:stats_request) { |_path, _query = {}| raise DockerClient::Error, "unreachable" }
+    assert_nil c.stats("blog-web-1")
+  end
 end

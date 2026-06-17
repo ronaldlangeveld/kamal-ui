@@ -51,4 +51,31 @@ class DockerClientFakeTest < ActiveSupport::TestCase
     assert_includes names, "blog-web-0ld9c0d", "retained (exited) container listed"
     assert_includes names, "worker-web-77a1f02", "down service's containers listed"
   end
+
+  test "stats returns numeric cpu/mem for a running container" do
+    stats = @docker.stats("blog-web-1")
+    assert_kind_of Numeric, stats[:cpu_pct]
+    assert_kind_of Numeric, stats[:mem_bytes]
+    assert_kind_of Numeric, stats[:mem_limit]
+    assert_operator stats[:mem_bytes], :<=, stats[:mem_limit]
+    assert_in_delta stats[:mem_bytes].to_f / stats[:mem_limit] * 100, stats[:mem_pct], 0.01
+  end
+
+  test "stats is stable across calls (seeded off the id)" do
+    assert_equal @docker.stats("blog-web-1"), @docker.stats("blog-web-1")
+  end
+
+  test "stats returns nil for an exited container" do
+    assert_nil @docker.stats("worker-web-1")
+  end
+
+  test "stats_for covers only running containers" do
+    containers = @docker.apps.flat_map(&:containers)
+    running    = containers.select(&:running?)
+    stopped    = containers.reject(&:running?)
+
+    map = @docker.stats_for(containers)
+    running.each { |c| assert map[c.id], "running #{c.id} has stats" }
+    stopped.each { |c| assert_not map.key?(c.id), "stopped #{c.id} not queried" }
+  end
 end

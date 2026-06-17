@@ -10,6 +10,7 @@ class AppsController < ApplicationController
     @env        = @primary ? docker.env(@primary.id) : []
     @logs       = @primary ? docker.logs(@primary, tail: 50) : []
     @log_dom_id = "logs"
+    @stats      = docker.stats_for(@app.containers.select(&:running?))
   end
 
   # Bulk-remove a role's retained (non-running) containers. Enqueues one

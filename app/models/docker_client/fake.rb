@@ -73,6 +73,21 @@ class DockerClient
 
     def healthy? = true
 
+    # Synthesize stable-ish usage for RUNNING containers (seeded off the id so the
+    # numbers don't jump on every refresh). Non-running containers have no stats.
+    def stats(container_or_id)
+      id = container_or_id.respond_to?(:id) ? container_or_id.id : container_or_id
+      c  = @store.containers[id]
+      return nil unless c&.running?
+
+      seed      = id.to_s.bytes.sum
+      cpu_pct   = 2.0 + (seed % 59)                          # ~2–60%
+      mem_bytes = (30 + (seed * 7) % 371) * 1_000_000        # ~30–400 MB
+      mem_limit = (512 + (seed % 4) * 512) * 1_048_576       # 512MB–2GB
+      mem_pct   = mem_bytes.to_f / mem_limit * 100
+      { cpu_pct: cpu_pct, mem_bytes: mem_bytes, mem_limit: mem_limit, mem_pct: mem_pct }
+    end
+
     private
 
     def transition(container, status:, health:, restart: false)

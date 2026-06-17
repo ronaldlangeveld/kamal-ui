@@ -94,7 +94,70 @@ class DockerClient
       false
     end
 
+    # GET /containers/{id}/stats?stream=false → one snapshot. Parsed into a flat
+    # usage hash. Uses a FRESH, short-lived connection per call (never the shared
+    # @http) because stats_for fans this out across threads and @http isn't
+    # concurrency-safe. Any failure (unreachable, parse, nil math) → nil.
+    def stats(container_or_id)
+      id  = container_or_id.respond_to?(:id) ? container_or_id.id : container_or_id
+      raw = stats_request("/containers/#{id}/stats", stream: false)
+      parse_stats(JSON.parse(raw))
+    rescue StandardError
+      nil
+    end
+
     private
+
+    STATS_READ_TIMEOUT = 4
+
+    # A one-shot GET on its own connection (open/close), so concurrent stats
+    # calls from stats_for never share @http. Returns the raw body.
+    def stats_request(path, query = {})
+      uri  = uri_for(path, query)
+      conn = Net::HTTP.new(uri.host, uri.port)
+      conn.use_ssl = (uri.scheme == "https")
+      conn.open_timeout = 3
+      conn.read_timeout = STATS_READ_TIMEOUT
+      conn.start do |http|
+        response = http.request(Net::HTTP::Get.new(uri))
+        raise Error, "docker API GET #{uri.path} → #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+        response.body.to_s
+      end
+    rescue SystemCallError, SocketError, Timeout::Error, IOError => e
+      raise Error, "docker API unreachable: #{e.message}"
+    end
+
+    # Compute CPU% and memory from a Docker stats document (cgroup v2 shape, with
+    # v1 fallbacks). CPU is only computed when there's a valid prior sample —
+    # otherwise cpu_pct is nil rather than a bogus first-read number.
+    def parse_stats(doc)
+      mem    = doc["memory_stats"] || {}
+      mstats = mem["stats"] || {}
+      usage  = mem["usage"].to_i
+      offset = (mstats["inactive_file"] || mstats["cache"] || 0).to_i
+      mem_bytes = usage - offset
+      mem_limit = mem["limit"]
+      mem_pct   = mem_limit.to_i.positive? ? (mem_bytes.to_f / mem_limit * 100) : nil
+
+      { cpu_pct: cpu_percent(doc), mem_bytes: mem_bytes, mem_limit: mem_limit, mem_pct: mem_pct }
+    end
+
+    def cpu_percent(doc)
+      cpu    = doc["cpu_stats"] || {}
+      precpu = doc["precpu_stats"] || {}
+      cur    = cpu["cpu_usage"] || {}
+      prev   = precpu["cpu_usage"] || {}
+
+      cpu_delta = cur["total_usage"].to_i - prev["total_usage"].to_i
+      sys_delta = cpu["system_cpu_usage"].to_i - precpu["system_cpu_usage"].to_i
+      cpus      = cpu["online_cpus"] || cur["percpu_usage"]&.length || 1
+
+      # Guard against the first sample (no prior reading) producing a bogus value.
+      return nil unless precpu["system_cpu_usage"].to_i.positive? && sys_delta.positive? && cpu_delta >= 0
+
+      (cpu_delta.to_f / sys_delta) * cpus * 100
+    end
 
     def mapper
       @mapper ||= mapper_for(inspect_all)

@@ -1,0 +1,25 @@
+{
+  "id": "blog-web-1",
+  "cpu_stats": {
+    "cpu_usage": {
+      "total_usage": 200000000,
+      "percpu_usage": [100000000, 100000000]
+    },
+    "system_cpu_usage": 2000000000,
+    "online_cpus": 2
+  },
+  "precpu_stats": {
+    "cpu_usage": {
+      "total_usage": 100000000
+    },
+    "system_cpu_usage": 1000000000,
+    "online_cpus": 2
+  },
+  "memory_stats": {
+    "usage": 104857600,
+    "limit": 2147483648,
+    "stats": {
+      "inactive_file": 4857600
+    }
+  }
+}

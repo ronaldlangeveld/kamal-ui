@@ -12,7 +12,9 @@
 
   Optional local:
     summary      → Array of [label, status] for the header chips
+    stats        → Hash{container_id => stats_hash} for per-row CPU/memory (default {})
 %>
+<% stats = local_assigns.fetch(:stats, {}) || {} %>
 <section class="service" style="container-type: inline-size">
   <div class="service__head">
     <div class="service__title">
@@ -52,11 +54,12 @@
         <div class="crow__cell crow__cell--sha">Version</div>
         <div class="crow__cell crow__cell--image">Image</div>
         <div class="crow__cell crow__cell--ports">Ports</div>
+        <div class="crow__cell crow__cell--usage">Usage</div>
         <div class="crow__cell crow__cell--uptime cell--num">Uptime</div>
       </div>
 
       <% role.containers.each do |container| %>
-        <%= render "components/container_row", container: container %>
+        <%= render "components/container_row", container: container, stats: stats[container.id] %>
       <% end %>
     </div>
   <% end %>

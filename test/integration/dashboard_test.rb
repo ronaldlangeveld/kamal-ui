@@ -41,6 +41,11 @@ class DashboardTest < ActionDispatch::IntegrationTest
     # Stat labels reflect running/health, not Docker healthchecks.
     assert_select ".stat__label", text: /Running/
     assert_select ".stat__label", text: /Health/
+
+    # Per-container resource usage: a Usage header and at least one cell with a
+    # CPU% reading for a running container.
+    assert_select ".crow__head .crow__cell--usage", text: "Usage"
+    assert_select ".crow__cell--usage .usage__cpu", text: /%/
   end
 
   test "app detail shows containers, masked env, and logs" do

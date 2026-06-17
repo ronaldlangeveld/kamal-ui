@@ -33,7 +33,7 @@
 <%# ---- Containers ---- %>
 <div class="section">
   <div class="section__head"><span class="section__title">Containers</span></div>
-  <%= render "components/service", app: @app %>
+  <%= render "components/service", app: @app, stats: @stats %>
 </div>
 
 <%# ---- Lifecycle actions (per role: current replicas + retained older) ---- %>

@@ -68,4 +68,46 @@ class DockerClient
 
   # Env vars for a container, as [[key, value, secret?], …] with secrets masked.
   def env(_id) = []
+
+  # Live resource usage for a single container.
+  # @return [Hash, nil] { cpu_pct:, mem_bytes:, mem_limit:, mem_pct: } or nil
+  #   when unavailable (subclasses implement; must never raise).
+  def stats(_container_or_id) = raise NotImplementedError
+
+  # Fetch stats for many containers at once, in parallel. Only *running*
+  # containers are queried (stats on a stopped container is meaningless and
+  # slow). A single failed call yields nil for that id — the batch never raises.
+  #
+  # @return [Hash{String=>Hash}] container id → stats hash (running only)
+  STATS_POOL_SIZE = 8
+  def stats_for(containers)
+    running = Array(containers).select { |c| c.respond_to?(:running?) ? c.running? : true }
+    return {} if running.empty?
+
+    queue   = Queue.new
+    running.each { |c| queue << c }
+    results = {}
+    mutex   = Mutex.new
+
+    workers = Array.new([ STATS_POOL_SIZE, running.size ].min) do
+      Thread.new do
+        loop do
+          container = begin
+            queue.pop(true)
+          rescue ThreadError
+            break
+          end
+          result = begin
+            stats(container)
+          rescue StandardError
+            nil
+          end
+          id = container.respond_to?(:id) ? container.id : container
+          mutex.synchronize { results[id] = result }
+        end
+      end
+    end
+    workers.each(&:join)
+    results
+  end
 end

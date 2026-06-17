@@ -14,7 +14,11 @@
 
   The pill shows lifecycle status; a second dot shows health so both are
   scannable at a glance.
+
+  Optional local:
+    stats → Hash { cpu_pct:, mem_bytes:, … } or nil for the Usage cell.
 %>
+<% stat = local_assigns[:stats] %>
 <div class="crow">
   <div class="crow__cell crow__cell--status">
     <%= render "components/pill", status: container.status %>
@@ -41,6 +45,19 @@
     <div class="ports">
       <% Array(container.ports).each do |p| %><span class="port"><%= p %></span><% end %>
     </div>
+  </div>
+
+  <div class="crow__cell crow__cell--usage">
+    <% if stat %>
+      <span class="usage">
+        <span class="usage__cpu tnum"><%= stat[:cpu_pct] ? "#{stat[:cpu_pct].round}%" : "—%" %></span>
+        <% if stat[:mem_bytes] %>
+          <span class="usage__mem">· <%= number_to_human_size(stat[:mem_bytes], precision: 2, strip_insignificant_zeros: true) %></span>
+        <% end %>
+      </span>
+    <% else %>
+      <span class="usage usage--empty">—</span>
+    <% end %>
   </div>
 
   <div class="crow__cell crow__cell--uptime cell--num">

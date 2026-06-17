@@ -59,7 +59,7 @@
     <% if @apps.any? %>
       <div class="stack">
         <% @apps.each do |app| %>
-          <%= render "components/service", app: app, summary: service_summary(app) %>
+          <%= render "components/service", app: app, summary: service_summary(app), stats: @stats %>
         <% end %>
       </div>
     <% else %>
