@@ -37,11 +37,13 @@ class DockerClient
 
     def env(id)
       doc = inspect(id)
-      Array(doc.dig("Config", "Env")).map do |pair|
+      Array(doc&.dig("Config", "Env")).map do |pair|
         key, value = pair.to_s.split("=", 2)
         secret = sensitive?(key)
         { key: key, value: secret ? "secret" : value, secret: secret }
       end
+    rescue Error
+      [] # container gone (e.g. removed) — degrade instead of 500ing
     end
 
     def logs(container, tail: 200, since: nil)
@@ -50,6 +52,8 @@ class DockerClient
       query[:since] = since.to_i if since
       raw = get_raw("/containers/#{id}/logs", query)
       parse_log_stream(raw, tail)
+    rescue Error
+      [] # container gone (e.g. removed) — degrade instead of 500ing
     end
 
     def start!(container)   = lifecycle(container, "start")
@@ -102,7 +106,13 @@ class DockerClient
 
     def inspect_all
       list = get("/containers/json", all: 1)
-      Array(list).map { |entry| inspect(entry["Id"]) }
+      Array(list).filter_map do |entry|
+        inspect(entry["Id"])
+      rescue Error
+        # The container vanished between the list and the inspect — e.g. it was
+        # just removed (the listing is a snapshot). Skip it instead of 500ing.
+        nil
+      end
     end
 
     def inspect(id)
