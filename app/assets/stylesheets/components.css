@@ -690,3 +690,55 @@
 /* Retained (old/dead) container rows on the app-detail Lifecycle table. */
 .row--retained td { color: var(--text-muted); }
 .row--retained .mono { color: var(--text-muted); }
+
+/* ==========================================================================
+   18. Responsive — phones / small tablets (≤ 640px)
+   Desktop is dense: a single-row multi-item topbar (which otherwise pins the
+   page to ~690px and scrolls sideways) and wide tables. Below 640px we collapse
+   the topbar to two rows, shed non-essential chrome, let wide tables scroll
+   inside their card, and turn destructive popovers into bottom sheets so the
+   table's overflow can never clip them.
+   ========================================================================== */
+@media (max-width: 640px) {
+  .app__main { padding: var(--space-6) var(--space-4) var(--space-12); }
+
+  /* Topbar → two rows: brand + account on row 1, nav as a full-width tab row. */
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--topbar-h);
+    column-gap: var(--space-2);
+    row-gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+  }
+  /* Drop non-functional/low-value chrome to make room. */
+  .topbar .divider,
+  .topbar .select-chip,
+  .topbar .conn { display: none; }
+  .topbar__nav {
+    order: 4;            /* wrap below the brand/account row */
+    flex: 1 0 100%;
+    margin-left: 0;
+    gap: var(--space-1);
+  }
+  .topbar__nav .nav-item { flex: 1 1 0; justify-content: center; }
+
+  /* Wide tables scroll horizontally inside their card instead of clipping. */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* Service header wraps: title on top, summary + Open on their own line. */
+  .service__head { flex-wrap: wrap; }
+  .service__summary { margin-left: 0; width: 100%; }
+
+  /* Destructive popovers become a centered bottom sheet — position:fixed
+     escapes the table-wrap overflow, so they're never clipped. */
+  .confirm-pop__panel {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    bottom: var(--space-4);
+    transform: translateX(-50%);
+    width: min(400px, calc(100vw - 24px));
+    margin-top: 0;
+  }
+}
