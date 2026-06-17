@@ -35,6 +35,19 @@ module Topology
       status == "running"
     end
 
+    # Image without its :tag / @digest. For app containers the tag is the deploy
+    # SHA (already shown in the version column), and the full string overflows
+    # the row. Strips only the tag, never the registry's host:port.
+    #   ghcr.io/me/app:<sha>          → ghcr.io/me/app
+    #   localhost:5555/me/app:<sha>   → localhost:5555/me/app
+    def image_repo
+      img    = image.to_s
+      slash  = img.rindex("/")
+      prefix = slash ? img[0..slash] : ""
+      name   = (slash ? img[(slash + 1)..] : img).to_s
+      prefix + name.split("@").first.to_s.split(":").first.to_s
+    end
+
     # kamal-proxy renames drained containers "<name>_replaced_<hex>". These are
     # internal leftovers, never real replicas — we filter them out everywhere.
     def replaced?

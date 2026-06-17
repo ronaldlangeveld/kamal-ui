@@ -17,6 +17,11 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".service__name", text: "api"
     assert_match "blog-mysql", response.body
     assert_match "kamal-proxy", response.body
+
+    # The auto-refresh frame must let links break out to the top page, else
+    # "Open" navigates the frame → "Content missing".
+    assert_select "turbo-frame#dashboard[target=?]", "_top"
+    assert_select "a[href=?]", app_path("blog")
   end
 
   test "dashboard shows current state: retained collapsed, down service surfaced" do

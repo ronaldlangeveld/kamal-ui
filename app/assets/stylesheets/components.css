@@ -344,6 +344,7 @@
 .crow + .crow { margin-top: 2px; }
 .crow__name { font-weight: var(--weight-medium); display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .crow__name .truncate { display: inline-block; max-width: 100%; }
+.crow__cell--image .truncate { display: block; max-width: 100%; }
 .crow__label {
   font-size: var(--text-2xs); text-transform: uppercase;
   letter-spacing: var(--tracking-wide); color: var(--text-faint);

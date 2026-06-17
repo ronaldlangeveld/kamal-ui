@@ -24,7 +24,11 @@
   </div>
 </div>
 
-<turbo-frame id="dashboard" data-controller="refresh" data-refresh-interval-value="5000" data-refresh-url-value="<%= root_path %>">
+<%# target="_top": links inside this auto-refresh frame (Open, Domains, …) must
+    navigate the whole page, not the frame — otherwise the response lacks this
+    frame and Turbo shows "Content missing" (and Back skips the frame in history).
+    The programmatic reload (frame.reload) and toast streams are unaffected. %>
+<turbo-frame id="dashboard" target="_top" data-controller="refresh" data-refresh-interval-value="5000" data-refresh-url-value="<%= root_path %>">
   <%# ---- Top-line stats ---- %>
   <div class="stat-grid">
     <%= render "components/stat", label: "Running", value: containers_running(containers).to_s,

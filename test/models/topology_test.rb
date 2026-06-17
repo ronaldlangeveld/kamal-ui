@@ -69,6 +69,15 @@ class TopologyTest < ActiveSupport::TestCase
     assert_equal %w[job web], apps.first.roles.map(&:name)
   end
 
+  test "image_repo strips the tag/digest but keeps a registry host:port" do
+    repo = ->(image) { Topology::Container.new(image: image).image_repo }
+    assert_equal "ghcr.io/me/app",            repo.("ghcr.io/me/app:80e79df0af210")
+    assert_equal "localhost:5555/me/app",     repo.("localhost:5555/me/app:18bc6915f1")
+    assert_equal "ghcr.io/me/app",            repo.("ghcr.io/me/app@sha256:deadbeef")
+    assert_equal "mysql",                     repo.("mysql:8.4")
+    assert_equal "",                          repo.(nil)
+  end
+
   test "ignores accessory and proxy containers" do
     containers = [
       container("blog-web-1", status: "running"),
