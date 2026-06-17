@@ -56,6 +56,33 @@ class DockerClient
     def stop!(container)    = lifecycle(container, "stop")
     def restart!(container) = lifecycle(container, "restart")
 
+    # DELETE /containers/{id}?force=1 — force so running containers can be
+    # removed too. We never pass `v`, so volumes are left intact.
+    def remove!(container)
+      id = container.respond_to?(:id) ? container.id : container
+      delete("/containers/#{id}", force: 1)
+      true
+    end
+
+    # Runs `kamal-proxy remove <service>` inside the kamal-proxy container via the
+    # Docker exec API (create exec → start → read exit code). The proxy can't
+    # remove a route whose project is gone, so this is the manual escape hatch.
+    def remove_route!(service)
+      exec_id = create_exec([ "kamal-proxy", "remove", service.to_s ])
+      start_exec(exec_id)
+      exit_code = inspect_exec(exec_id)
+      # A nil/missing ExitCode (still running, or no result) is treated as failure
+      # — only an explicit 0 is success.
+      raise Error, "kamal-proxy remove #{service} exited #{exit_code.inspect}" unless exit_code == 0
+
+      true
+    end
+
+    # Every container short_name (incl. exited) — used to compute orphaned routes.
+    def container_names
+      mapper.containers.map(&:short_name)
+    end
+
     def healthy?
       get("/_ping") || true
       true
@@ -88,6 +115,27 @@ class DockerClient
       true
     end
 
+    PROXY_CONTAINER = "kamal-proxy"
+
+    # POST /containers/kamal-proxy/exec → { "Id" => "<execId>" }
+    def create_exec(cmd)
+      body = { "AttachStdout" => true, "AttachStderr" => true, "Cmd" => cmd }
+      doc = JSON.parse(post_json("/containers/#{PROXY_CONTAINER}/exec", body))
+      doc.fetch("Id")
+    rescue JSON::ParserError, KeyError
+      raise Error, "docker exec create returned no Id"
+    end
+
+    # POST /exec/{id}/start — runs the command (Detach:false blocks until done).
+    def start_exec(exec_id)
+      post_json("/exec/#{exec_id}/start", { "Detach" => false, "Tty" => false })
+    end
+
+    # GET /exec/{id}/json → { "ExitCode" => 0, "Running" => false, … }
+    def inspect_exec(exec_id)
+      get("/exec/#{exec_id}/json")&.fetch("ExitCode", nil)
+    end
+
     SENSITIVE = /(SECRET|PASSWORD|TOKEN|KEY|DATABASE_URL|REDIS_URL.*PASSWORD|_PW)/i
     def sensitive?(key)
       key.to_s.match?(SENSITIVE) && !key.to_s.match?(/\AKAMAL_VERSION\z/)
@@ -108,6 +156,18 @@ class DockerClient
 
     def post(path, query = {})
       request(Net::HTTP::Post.new(uri_for(path, query)))
+    end
+
+    # POST with a JSON body (used by the exec API). Returns the raw response body.
+    def post_json(path, payload)
+      req = Net::HTTP::Post.new(uri_for(path))
+      req["Content-Type"] = "application/json"
+      req.body = JSON.generate(payload)
+      request(req)
+    end
+
+    def delete(path, query = {})
+      request(Net::HTTP::Delete.new(uri_for(path, query)))
     end
 
     def uri_for(path, query = {})

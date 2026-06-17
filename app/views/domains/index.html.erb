@@ -23,10 +23,12 @@
           <th>Target</th>
           <th>TLS</th>
           <th class="cell--tight">State</th>
+          <th class="cell--tight">Route</th>
         </tr>
       </thead>
       <tbody>
         <% @domains.each do |d| %>
+          <% orphaned = @orphaned[d.service] %>
           <tr>
             <td>
               <span class="row" style="gap: 6px">
@@ -50,6 +52,18 @@
               <% end %>
             </td>
             <td class="cell--tight"><%= render "components/pill", status: d.state %></td>
+            <td class="cell--tight">
+              <% if orphaned %>
+                <div class="row" style="gap: var(--space-2)">
+                  <span class="pill" data-status="error" title="No container backs this route">
+                    <span class="pill__dot"></span>Orphaned
+                  </span>
+                  <%= render "domains/remove_route_form", domain: d %>
+                </div>
+              <% else %>
+                <span class="muted" style="font-size: var(--text-xs)">backed</span>
+              <% end %>
+            </td>
           </tr>
         <% end %>
       </tbody>

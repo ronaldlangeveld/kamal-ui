@@ -28,28 +28,56 @@
   <%= render "components/service", app: @app %>
 </div>
 
-<%# ---- Lifecycle actions ---- %>
-<div class="section">
-  <div class="section__head"><span class="section__title">Lifecycle</span></div>
-  <div class="table-wrap">
-    <table class="table table--rows">
-      <thead>
-        <tr><th>Container</th><th>Status</th><th class="cell--tight">Actions</th></tr>
-      </thead>
-      <tbody>
-        <% @app.containers.each do |container| %>
-          <tr>
-            <td class="mono"><%= container.short_name %></td>
-            <td><%= render "components/pill", status: container.status %></td>
-            <td class="cell--tight">
-              <%= render "containers/actions", container: container %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+<%# ---- Lifecycle actions (per role: current replicas + retained older) ---- %>
+<% @app.roles.each do |role| %>
+  <div class="section">
+    <div class="section__head">
+      <span class="section__title">Lifecycle · <%= role.name %></span>
+      <% if role.prunable.any? %>
+        <%= button_to "Prune #{pluralize(role.prunable.size, 'older')}",
+              prune_app_path(@app.service, role: role.name),
+              method: :post, class: "btn btn--danger btn--sm",
+              form: { data: { turbo_confirm: "Permanently remove #{role.prunable.size} retained #{role.name} container(s)? This deletes old/dead versions and cannot be undone." } } %>
+      <% end %>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Container</th><th>Version</th><th>Status</th><th class="cell--tight">Actions</th></tr>
+        </thead>
+        <tbody>
+          <% role.containers.each do |container| %>
+            <tr>
+              <td class="mono"><%= container.short_name %></td>
+              <td class="cell--mono"><%= container.version.to_s.first(7) %></td>
+              <td><%= render "components/pill", status: container.status %></td>
+              <td class="cell--tight">
+                <div class="row" style="gap: var(--space-2)">
+                  <%= render "containers/actions", container: container %>
+                  <%= render "containers/remove_form", container: container %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+
+          <% role.retained.each do |container| %>
+            <tr class="row--retained">
+              <td class="mono">
+                <%= container.short_name %>
+                <span class="badge badge--plain">retained</span>
+              </td>
+              <td class="cell--mono"><%= container.version.to_s.first(7) %></td>
+              <td><%= render "components/pill", status: container.status %></td>
+              <td class="cell--tight">
+                <%= render "containers/remove_form", container: container %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
   </div>
-</div>
+<% end %>
 
 <%# ---- Inspect (env) ---- %>
 <div class="section">

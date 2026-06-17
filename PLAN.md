@@ -117,9 +117,18 @@ These are **read models** (PORO/value objects hydrated from Docker), except `Use
 
 - **The Docker socket is root-equivalent.** kamal-ui never mounts `docker.sock`
   directly. It talks only to a **docker-socket-proxy** with a tight allowlist:
-  `CONTAINERS=1` (read/list/inspect/logs) and the **start/stop/restart** endpoints —
-  and **nothing else** (no `IMAGES`, `EXEC`, `VOLUMES` write, `INFO` beyond needs,
-  no container create/remove). The proxy is the blast-radius cap.
+  `CONTAINERS=1` (read/list/inspect/logs), `POST=1` (the write verbs:
+  **start/stop/restart** and container **removal** via `DELETE`, force but never
+  with `v` so volumes are never deleted), and `EXEC=1` (enabled **solely** to run
+  `kamal-proxy remove <service>` for orphaned routes). Everything else stays at
+  `0` (no `IMAGES`, `VOLUMES` write, `CONTAINERS_CREATE`, `INFO` beyond needs). The
+  proxy is the blast-radius cap. `EXEC` is the one broad grant — it lets the
+  dashboard exec into any container — so it exists only for route removal.
+- **Orphaned-route removal is gated server-side.** A kamal-proxy route is
+  *orphaned* when no container (running or exited) has a name prefixing the route's
+  `service`. The controller **recomputes** this on every request from the live
+  container list and rejects (`422`) if any container backs the service — a live
+  route is impossible to remove via a crafted request, regardless of the UI.
 - **Auth wall:** all routes except `/up` require a logged-in admin (Rails 8 session
   auth). One user, set at install.
 - **TLS** is terminated by `kamal-proxy` (ACME/Let's Encrypt); enable `assume_ssl` +
@@ -137,16 +146,22 @@ kamal-ui talks to a `tecnativa/docker-socket-proxy` accessory over TCP, never to
 | Flag | Value | Grants |
 |------|-------|--------|
 | `CONTAINERS` | `1` | `GET /containers/json`, `/containers/{id}/json` (inspect), `/containers/{id}/logs` |
-| `POST` | `1` | enables POST verbs, scoped by the flags below |
-| `START` | `1` | `POST /containers/{id}/start` |
-| `STOP` | `1` | `POST /containers/{id}/stop` and `/restart` |
+| `POST` | `1` | enables all write verbs on allowed sections: `start`/`stop`/`restart` **and** `DELETE /containers/{id}` (remove) |
+| `EXEC` | `1` | enables `POST /containers/{id}/exec` — **only** for `kamal-proxy remove <service>` |
+
+> tecnativa's flags gate whole API *sections* by HTTP verb, not per-endpoint. The
+> bare `START`/`STOP` vars we used before were **ignored** (the real per-action
+> vars are `ALLOW_START`/`ALLOW_STOP`/`ALLOW_RESTARTS`), so `POST=1` is what grants
+> every write — including container removal via `DELETE`.
 
 **Everything else is left at the default `0`** — no `IMAGES`, `BUILD`, `COMMIT`,
-`EXEC`, `VOLUMES`, `NETWORKS`, `CONTAINERS_CREATE`, `CONTAINERS_DELETE`, `INFO`,
-or Swarm. The `docker.sock` is mounted **read-only** into the proxy. This is the
-blast-radius cap: a UI bug can read containers and start/stop/restart them, and
-nothing more. The `kamal-proxy-config` volume is mounted **read-only** into
-kamal-ui for the Domains page.
+`VOLUMES`, `NETWORKS`, `CONTAINERS_CREATE`, `INFO`, or Swarm. The `docker.sock` is
+mounted **read-only** into the proxy. Removal uses force `DELETE` but never passes
+`v`, so **volumes are never deleted**. `EXEC=1` is the one broad grant (it lets the
+dashboard exec into any container) and exists **solely** so kamal-ui can clear
+orphaned proxy routes; route removal is gated server-side to orphaned routes only.
+The `kamal-proxy-config` volume is mounted **read-only** into kamal-ui for the
+Domains page.
 
 Backend selection is one env var: `KAMAL_UI_DOCKER_BACKEND=local` (with
 `DOCKER_HOST` pointing at the proxy) in production; `fake` (default) everywhere

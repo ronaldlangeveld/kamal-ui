@@ -21,7 +21,7 @@ module Topology
       .map do |(service, destination), list|
         roles = list.group_by(&:role).sort_by { |name, _| name.to_s }.map do |name, role_containers|
           current, stale = partition_current(role_containers)
-          Role.new(name: name, containers: current, stale_count: stale.size)
+          Role.new(name: name, containers: current, retained: stale)
         end
         App.new(service: service, destination: destination, roles: roles)
       end
@@ -41,6 +41,17 @@ module Topology
     else
       [ by_recency.first(1), by_recency.drop(1) ]
     end
+  end
+
+  # A route is ORPHANED when no container (any status — running OR exited) has a
+  # short_name starting with "<service>-". Kamal names containers
+  # "<service-prefix>-<sha>" and the route's `service` IS that prefix, so a
+  # prefix match is robust. When uncertain we err toward "not orphaned" (= not
+  # removable), the safe direction. `container_names` is every container's
+  # short_name (incl. exited); see DockerClient#container_names.
+  def orphaned_route?(domain, container_names)
+    prefix = "#{domain.service}-"
+    Array(container_names).none? { |name| name.to_s.start_with?(prefix) }
   end
 
   # Compact, humanized duration: "20d", "4d 6h", "3h 12m", "2m", "15s".

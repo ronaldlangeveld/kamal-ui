@@ -13,7 +13,7 @@ class ContainerActionJob < ApplicationJob
     raise DockerClient::Error, "container #{container_id} not found" unless container
 
     docker.public_send("#{action}!", container)
-    log.update!(result: "success", detail: "#{action.capitalize}ed #{target}")
+    log.update!(result: "success", detail: "#{past_tense(action)} #{target}")
   rescue StandardError => e
     log&.update(result: "error", detail: e.message)
     raise
@@ -22,6 +22,12 @@ class ContainerActionJob < ApplicationJob
   end
 
   private
+
+  # "stop" → "Stopped", "remove" → "Removed", "restart" → "Restarted".
+  def past_tense(action)
+    base = action.to_s
+    base.end_with?("e") ? "#{base.capitalize}d" : "#{base.capitalize}ed"
+  end
 
   def broadcast(log)
     Turbo::StreamsChannel.broadcast_append_to(

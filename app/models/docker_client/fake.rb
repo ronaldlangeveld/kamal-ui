@@ -54,6 +54,23 @@ class DockerClient
     def stop!(container)    = transition(container, status: "exited",  health: "none")
     def restart!(container) = transition(container, status: "running", health: "starting", restart: true)
 
+    # Drop the container from the store so it disappears from apps/lists.
+    def remove!(container)
+      id = container.respond_to?(:id) ? container.id : container
+      raise Error, "unknown container: #{id}" unless @store.containers.key?(id)
+
+      @store.containers.delete(id)
+      true
+    end
+
+    # Drop every routed host for this service from the store.
+    def remove_route!(service)
+      @store.domains.reject! { |d| d.service == service.to_s }
+      true
+    end
+
+    def container_names = @store.containers.values.map(&:short_name)
+
     def healthy? = true
 
     private
@@ -148,7 +165,12 @@ class DockerClient
           Topology::Domain.new(host: "api.acme.com", service: "api", path_prefix: "/v1",
                                target: "10.0.0.5:4000", tls: "letsencrypt", state: "active"),
           Topology::Domain.new(host: "old.acme.com", service: "blog", path_prefix: "/",
-                               target: "10.0.0.4:3000", tls: "off", state: "stopped")
+                               target: "10.0.0.4:3000", tls: "off", state: "stopped"),
+          # ORPHANED route: an abandoned service whose containers are long gone, so
+          # kamal can't tear down its kamal-proxy route. No container short_name
+          # starts with "pixelglass-web-", so the UI flags this removable.
+          Topology::Domain.new(host: "pixelglass.app", service: "pixelglass-web", path_prefix: "/",
+                               target: "10.0.0.9:3000", tls: "letsencrypt", state: "active")
         ]
       end
 

@@ -53,6 +53,21 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".logs"
   end
 
+  test "app detail surfaces retained containers with a Remove action and prune" do
+    sign_in
+    get app_path("blog")
+    assert_response :success
+
+    # The retained old version (hidden behind "+N older" on the dashboard) is
+    # listed here with a removal form and flagged retained.
+    assert_match "blog-web-0ld9c0d", response.body
+    assert_select "tr.row--retained .badge", text: "retained"
+    assert_select "form[action=?]", container_action_path("blog-web-old", container_action: "remove")
+
+    # And the role offers a bulk Prune action for its non-running retained set.
+    assert_select "form[action=?]", prune_app_path("blog", role: "web")
+  end
+
   test "domains page lists routed hosts" do
     sign_in
     get domains_path

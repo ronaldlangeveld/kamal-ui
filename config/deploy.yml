@@ -84,18 +84,25 @@ builder:
 accessories:
   # docker-socket-proxy: exposes the Docker Engine API over TCP with a TIGHT
   # allowlist so kamal-ui never mounts the root-equivalent docker.sock directly.
-  # Only container read + start/stop/restart are permitted (the blast-radius cap).
+  # tecnativa's flags gate whole API SECTIONS by HTTP verb, not per-endpoint:
+  # CONTAINERS allows GET /containers/*; POST=1 enables write verbs (start/stop/
+  # restart AND DELETE) on the allowed sections; EXEC enables /containers/*/exec.
+  # NOTE: the per-action vars are ALLOW_START/ALLOW_STOP/ALLOW_RESTARTS — the bare
+  # START/STOP we used before were IGNORED, so POST=1 is what grants every write.
   docker-proxy:
     image: tecnativa/docker-socket-proxy:latest
     host: <%= must.("KAMAL_UI_SERVER") %>
     env:
       clear:
-        CONTAINERS: 1   # GET /containers/json, /containers/{id}/json, /logs
-        POST: 1         # allow POSTs, scoped by the flags below
-        START: 1        # POST /containers/{id}/start
-        STOP: 1         # POST /containers/{id}/stop  (and /restart)
-        # Everything else stays disabled (default 0):
-        # IMAGES, BUILD, COMMIT, EXEC, VOLUMES, NETWORKS, SERVICES, SWARM,
-        # CONTAINERS_CREATE, CONTAINERS_DELETE, INFO, etc.
+        CONTAINERS: 1   # GET /containers/* (list, inspect, logs)
+        POST: 1         # enables write verbs on allowed sections: start/stop/restart AND DELETE (remove)
+        EXEC: 1         # enables /containers/{id}/exec — REQUIRED only for `kamal-proxy remove`
+        # Everything else stays disabled (default 0): IMAGES, BUILD, COMMIT,
+        # VOLUMES, NETWORKS, SERVICES, SWARM, CONTAINERS_CREATE, INFO, etc.
+        #
+        # SECURITY: EXEC=1 lets the dashboard exec into ANY container on the host
+        # (broad blast radius). It is enabled SOLELY so kamal-ui can run
+        # `kamal-proxy remove <service>` to clear orphaned proxy routes. We never
+        # pass `v` on DELETE, so container removal never deletes volumes.
     volumes:
       - "/var/run/docker.sock:/var/run/docker.sock:ro"

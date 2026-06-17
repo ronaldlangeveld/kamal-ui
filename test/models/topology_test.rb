@@ -78,6 +78,32 @@ class TopologyTest < ActiveSupport::TestCase
     assert_equal "",                          repo.(nil)
   end
 
+  test "orphaned_route?: a route with a matching container is NOT orphaned" do
+    domain = Topology::Domain.new(host: "blog.acme.com", service: "blog-web")
+    names  = %w[blog-web-a1b2c3d worker-web-1]
+    assert_not Topology.orphaned_route?(domain, names),
+      "a container whose name prefixes the service backs the route"
+  end
+
+  test "orphaned_route?: matches exited containers too (any status)" do
+    domain = Topology::Domain.new(host: "blog.acme.com", service: "blog-web")
+    # An exited container still counts — its mere presence means not orphaned.
+    assert_not Topology.orphaned_route?(domain, %w[blog-web-deadbeef])
+  end
+
+  test "orphaned_route?: a route with no backing container IS orphaned" do
+    domain = Topology::Domain.new(host: "pixelglass.app", service: "pixelglass-web")
+    names  = %w[blog-web-a1b2c3d api-web-f9e8d7c]
+    assert Topology.orphaned_route?(domain, names)
+  end
+
+  test "orphaned_route?: prefix is exact (service- boundary), not substring" do
+    domain = Topology::Domain.new(host: "x", service: "blog")
+    # "myblog-web-x" must NOT be treated as backing "blog".
+    assert Topology.orphaned_route?(domain, %w[myblog-web-x notblog-1])
+    assert_not Topology.orphaned_route?(domain, %w[blog-web-x])
+  end
+
   test "ignores accessory and proxy containers" do
     containers = [
       container("blog-web-1", status: "running"),

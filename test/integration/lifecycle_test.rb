@@ -48,4 +48,28 @@ class LifecycleTest < ActionDispatch::IntegrationTest
     end
     assert_equal "error", ActionLog.recent.first.result
   end
+
+  test "remove is an allowed action and enqueues a ContainerActionJob" do
+    sign_in
+    assert_enqueued_with(job: ContainerActionJob) do
+      post container_action_path("blog-web-old", container_action: "remove")
+    end
+    assert_response :redirect
+  end
+
+  test "remove job removes the container and writes a success ActionLog" do
+    DockerClient::Fake.reset!
+    assert_difference -> { ActionLog.count }, 1 do
+      ContainerActionJob.perform_now(
+        container_id: "blog-web-old", action: "remove",
+        actor: "admin@kamal.test", target: "blog-web-0ld9c0d"
+      )
+    end
+
+    log = ActionLog.recent.first
+    assert_equal "remove", log.action
+    assert_equal "success", log.result
+    assert_equal "Removed blog-web-0ld9c0d", log.detail
+    assert_nil DockerClient.build.container("blog-web-old")
+  end
 end

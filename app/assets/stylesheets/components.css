@@ -649,3 +649,44 @@
 .meta-row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
 .meta { display: flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--text-muted); }
 .meta__k { color: var(--text-faint); }
+
+/* ==========================================================================
+   17. Type-to-confirm popover (destructive removals)
+   A <details> disclosure: summary is the trigger button, the panel holds the
+   type-to-confirm form. No JS needed to open; Stimulus gates the submit.
+   ========================================================================== */
+.confirm-pop { position: relative; display: inline-block; }
+.confirm-pop > summary { list-style: none; cursor: pointer; }
+.confirm-pop > summary::-webkit-details-marker { display: none; }
+.confirm-pop__panel {
+  position: absolute;
+  right: 0;
+  z-index: var(--z-toast);
+  margin-top: var(--space-2);
+  width: min(320px, calc(100vw - 32px));
+  padding: var(--space-4);
+  background: var(--bg-elevated);
+  border: 1px solid var(--bad-bd);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+  text-align: left;
+  white-space: normal;
+}
+.confirm-pop__warn {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-bottom: var(--space-3);
+  line-height: var(--leading-normal);
+}
+.confirm-pop__warn strong { color: var(--bad-fg); }
+.confirm-pop__label {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-subtle);
+  margin-bottom: var(--space-2);
+}
+.confirm-pop__panel .input { margin-bottom: 0; }
+
+/* Retained (old/dead) container rows on the app-detail Lifecycle table. */
+.row--retained td { color: var(--text-muted); }
+.row--retained .mono { color: var(--text-muted); }

@@ -50,6 +50,19 @@ class DockerClient
   def stop!(_container)    = raise NotImplementedError
   def restart!(_container) = raise NotImplementedError
 
+  # Remove a container from the host (force, so running ones go too). Used to
+  # clean up retained old versions and dead containers. Never removes volumes.
+  def remove!(_container) = raise NotImplementedError
+
+  # Remove an orphaned kamal-proxy route by its service name (the kamal-proxy
+  # state `service`, e.g. "pixelglass-web"). Runs `kamal-proxy remove <service>`
+  # inside the kamal-proxy container via the Docker exec API.
+  def remove_route!(_service) = raise NotImplementedError
+
+  # @return [Array<String>] short_name of every container (any status), used to
+  # detect orphaned routes (a route is orphaned when no container backs it).
+  def container_names = raise NotImplementedError
+
   # @return [Boolean] backend reachable? (used by health checks)
   def healthy? = raise NotImplementedError
 

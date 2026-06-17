@@ -3,7 +3,7 @@
 # Lifecycle endpoints (start/stop/restart). CSRF-protected POSTs that enqueue a
 # ContainerActionJob; the job performs the Docker action and writes an ActionLog.
 class ContainerActionsController < ApplicationController
-  ACTIONS = %w[start stop restart].freeze
+  ACTIONS = %w[start stop restart remove].freeze
 
   def create
     action = params[:container_action].to_s

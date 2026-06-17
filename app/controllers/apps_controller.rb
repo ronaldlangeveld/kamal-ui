@@ -12,6 +12,27 @@ class AppsController < ApplicationController
     @log_dom_id = "logs"
   end
 
+  # Bulk-remove a role's retained (non-running) containers. Enqueues one
+  # ContainerActionJob per container; each writes its own ActionLog + toast.
+  def prune
+    app = docker.apps.find { |a| a.service == params[:id] }
+    return redirect_to(root_path, alert: "Unknown service #{params[:id]}.") unless app
+
+    role = app.roles.find { |r| r.name == params[:role] }
+    return redirect_to(app_path(app.service), alert: "Unknown role #{params[:role]}.") unless role
+
+    targets = role.prunable
+    targets.each do |container|
+      ContainerActionJob.perform_later(
+        container_id: container.id, action: "remove",
+        actor: current_user.email_address, target: container.short_name
+      )
+    end
+
+    redirect_to app_path(app.service),
+      notice: "Pruning #{pluralize(targets.size, "retained container")} for #{role.name}."
+  end
+
   # Polled log tail → replaces the log viewer body with the last N lines.
   def logs
     container = docker.container(params[:container])

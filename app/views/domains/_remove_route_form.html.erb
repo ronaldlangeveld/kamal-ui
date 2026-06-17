@@ -1,0 +1,29 @@
+<%#
+  Type-to-confirm removal of an ORPHANED kamal-proxy route. The submit stays
+  disabled (Stimulus confirm-type) until the typed value === the route host.
+  The controller re-checks orphan status server-side before acting.
+  Local: domain (responds to #host, #service)
+%>
+<details class="confirm-pop">
+  <summary class="btn btn--danger btn--sm" role="button">Remove route</summary>
+  <%= form_with url: proxy_route_path(domain.service), method: :delete,
+        data: { controller: "confirm-type", "confirm-type-match-value": domain.host },
+        class: "confirm-pop__panel" do %>
+    <p class="confirm-pop__warn">
+      Remove the orphaned <span class="mono"><%= domain.service %></span> route from
+      kamal-proxy. Only allowed because no container backs it. This cannot be undone.
+    </p>
+    <label class="confirm-pop__label">
+      Type <span class="mono"><%= domain.host %></span> to confirm:
+    </label>
+    <input type="text" class="input" autocomplete="off" spellcheck="false"
+           data-confirm-type-target="input" data-action="input->confirm-type#check"
+           aria-label="Type the route host to confirm removal">
+    <div class="row" style="gap: var(--space-2); margin-top: var(--space-2)">
+      <button type="submit" class="btn btn--danger btn--sm"
+              data-confirm-type-target="submit" disabled aria-disabled="true">
+        Remove route
+      </button>
+    </div>
+  <% end %>
+</details>

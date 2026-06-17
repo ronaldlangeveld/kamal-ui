@@ -115,8 +115,26 @@ bin/kamal deploy       # subsequent deploys
 The `Local` backend (preset via `KAMAL_UI_DOCKER_BACKEND=local` in `deploy.yml`)
 speaks plain HTTP to a `tecnativa/docker-socket-proxy` accessory, so the
 root-equivalent `docker.sock` is never mounted into the app. The proxy uses a
-tight allowlist (`CONTAINERS`, `START`, `STOP` only) and the Domains page reads a
+tight allowlist — `CONTAINERS` (read), `POST` (write verbs: start/stop/restart
+**and** container removal via `DELETE`), and `EXEC` — and the Domains page reads a
 read-only mount of the `kamal-proxy-config` volume. See [`PLAN.md` §6a](PLAN.md).
+
+tecnativa's flags gate whole API *sections* by HTTP verb, not per-endpoint, so
+`POST=1` is what actually grants every write (the bare `START`/`STOP` vars we
+used before were ignored — the real per-action vars are `ALLOW_START` /
+`ALLOW_STOP` / `ALLOW_RESTARTS`). Full container management is therefore enabled:
+**removal** (force `DELETE`, never with `v`, so volumes are never deleted) lets you
+clean up retained old versions and dead containers from the app-detail page.
+
+`EXEC=1` is enabled **solely** so kamal-ui can run `kamal-proxy remove <service>`
+to clear an **orphaned** proxy route — a route whose project is gone, so `kamal`
+can no longer tear it down. Be aware `EXEC` lets the dashboard exec into **any**
+container on the host (a broad blast radius); that is the price of route removal.
+Route removal is **gated to orphaned routes**: the server recomputes orphan status
+(no container's name prefixes the route's service) on every request and rejects
+(`422`) if any container still backs the service, so a live route can never be
+removed via a crafted request. Removals require **typing the exact name** to
+confirm in the UI.
 
 ### Create your admin
 

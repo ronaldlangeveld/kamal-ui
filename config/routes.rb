@@ -7,13 +7,21 @@ Rails.application.routes.draw do
 
   # Monitoring
   resources :apps, only: :show, param: :id do
-    member { get :logs }
+    member do
+      get :logs
+      # Bulk-remove a role's retained (non-running) containers. CSRF-protected.
+      post :prune
+    end
   end
   resources :domains, only: :index
   get "activity" => "activity#index", as: :activity
 
   # Lifecycle (mutating, CSRF-protected POSTs)
   post "containers/:container_id/action" => "container_actions#create", as: :container_action
+
+  # Orphaned-route removal (mutating, CSRF-protected). The controller re-checks
+  # orphan status server-side and rejects if any container backs the service.
+  delete "proxy_routes/:service" => "proxy_routes#destroy", as: :proxy_route, constraints: { service: %r{[^/]+} }
 
   # Dashboard is home.
   root to: "dashboard#index"
