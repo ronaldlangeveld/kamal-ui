@@ -1,0 +1,27 @@
+<%#
+  Button. Render as <button> or, when `href` given, an <a>.
+  Locals:
+    label   (required) — text
+    variant (optional) — primary | danger | ghost | (default = secondary)
+    href    (optional) — renders an anchor instead of a button
+    size    (optional) — "sm"
+    icon    (optional) — raw inline SVG string (html_safe)
+    type    (optional) — button type, default "button"
+    block   (optional) — full width
+%>
+<% variant ||= local_assigns[:variant] %>
+<% klass = ["btn"]
+   klass << "btn--#{variant}" if variant
+   klass << "btn--sm" if local_assigns[:size] == "sm"
+   klass << "btn--block" if local_assigns[:block] %>
+<% if local_assigns[:href] %>
+  <a href="<%= href %>" class="<%= klass.join(' ') %>">
+    <% if local_assigns[:icon] %><span class="btn__icon"><%= icon.html_safe %></span><% end %>
+    <%= label %>
+  </a>
+<% else %>
+  <button type="<%= local_assigns[:type] || 'button' %>" class="<%= klass.join(' ') %>">
+    <% if local_assigns[:icon] %><span class="btn__icon"><%= icon.html_safe %></span><% end %>
+    <%= label %>
+  </button>
+<% end %>

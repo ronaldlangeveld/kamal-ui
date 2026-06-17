@@ -1,0 +1,123 @@
+<% content_for :title, "Dashboard — kamal·ui" %>
+<% containers = all_containers(@apps, @accessories, @proxy) %>
+
+<div class="page-head">
+  <div class="row-between">
+    <div>
+      <div class="page-head__title">
+        <h1>Overview</h1>
+        <%= render "components/pill", status: overall_status(containers), label: overall_label(containers) %>
+      </div>
+      <p class="page-head__desc">
+        <%= pluralize(@apps.size, "service") %> ·
+        <%= pluralize(@apps.sum { |a| a.containers.size }, "app container") %> ·
+        <%= pluralize(@accessories.size, "accessory") %> ·
+        proxy <%= @proxy ? "on host" : "not found" %>
+      </p>
+    </div>
+    <div class="row">
+      <%= render "components/button", label: "Refresh", variant: "ghost", size: "sm", href: root_path,
+            icon: capture { render "components/icon", name: "restart", size: 14 } %>
+    </div>
+  </div>
+</div>
+
+<turbo-frame id="dashboard" data-controller="refresh" data-refresh-interval-value="5000" data-refresh-url-value="<%= root_path %>">
+  <%# ---- Top-line stats ---- %>
+  <div class="stat-grid">
+    <%= render "components/stat", label: "Containers", value: containers.size.to_s,
+          meta: "#{containers_running(containers)} running · #{containers.size - containers_running(containers)} stopped",
+          status: "running" %>
+    <%= render "components/stat", label: "Healthy", value: containers_healthy(containers).to_s,
+          unit: "/ #{containers.size}", meta: "#{containers_starting(containers)} starting",
+          status: containers_starting(containers).positive? ? "starting" : "running" %>
+    <%= render "components/stat", label: "Services", value: @apps.size.to_s,
+          meta: @apps.map(&:service).join(" · ") %>
+    <% if @proxy %>
+      <%= render "components/stat", label: "Proxy", value: @proxy.short_name,
+            meta: "#{@proxy.ports.join(' ')}", status: @proxy.status == "running" ? "running" : "stopped" %>
+    <% else %>
+      <%= render "components/stat", label: "Proxy", value: "—", meta: "not found", status: "off" %>
+    <% end %>
+  </div>
+
+  <%# ---- Services → roles → containers ---- %>
+  <div class="section">
+    <div class="section__head">
+      <span class="section__title">Services</span>
+      <span class="subtle" style="font-size: var(--text-xs)">grouped by role</span>
+    </div>
+    <% if @apps.any? %>
+      <div class="stack">
+        <% @apps.each do |app| %>
+          <%= render "components/service", app: app, summary: service_summary(app) %>
+        <% end %>
+      </div>
+    <% else %>
+      <%= render "components/empty", title: "No services", desc: "No Kamal app containers found on this host." %>
+    <% end %>
+  </div>
+
+  <%# ---- Accessories ---- %>
+  <% if @accessories.any? %>
+    <div class="section">
+      <div class="section__head"><span class="section__title">Accessories</span></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Status</th><th>Name</th><th>Image</th><th>Ports</th>
+              <th class="cell--num">Uptime</th><th class="cell--tight"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @accessories.each do |acc| %>
+              <tr>
+                <td><%= render "components/pill", status: acc.container.status %></td>
+                <td class="mono"><%= acc.name %></td>
+                <td class="cell--mono"><%= acc.container.image %></td>
+                <td><div class="ports"><% acc.container.ports.each do |p| %><span class="port"><%= p %></span><% end %></div></td>
+                <td class="cell--num tnum"><%= acc.container.uptime %></td>
+                <td class="cell--tight"><span class="dot" data-status="<%= acc.container.health %>" title="<%= acc.container.health %>"></span></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% end %>
+
+  <%# ---- Proxy summary ---- %>
+  <% if @proxy %>
+    <div class="section">
+      <div class="section__head"><span class="section__title">Proxy</span></div>
+      <div class="card">
+        <div class="card__body">
+          <div class="row-between wrap">
+            <div class="row">
+              <%= render "components/icon", name: "globe", size: 18 %>
+              <div>
+                <div class="row" style="gap: var(--space-2)">
+                  <strong><%= @proxy.short_name %></strong>
+                  <%= render "components/pill", status: @proxy.status %>
+                </div>
+                <div class="meta-row" style="margin-top: 4px">
+                  <span class="meta"><span class="meta__k">image</span><span class="mono"><%= @proxy.image %></span></span>
+                  <span class="meta"><span class="meta__k">uptime</span><span class="tnum"><%= @proxy.uptime %></span></span>
+                  <span class="meta"><span class="meta__k">ports</span><% @proxy.ports.each do |p| %><span class="port"><%= p %></span><% end %></span>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <%= button_to "Restart proxy", container_action_path(@proxy.id, container_action: "restart"),
+                    method: :post, class: "btn btn--ghost btn--sm",
+                    form: { data: { turbo_confirm: "Restart the proxy? Brief routing interruption." } } %>
+              <%= render "components/button", label: "Domains", variant: "ghost", size: "sm",
+                    href: domains_path, icon: capture { render "components/icon", name: "external", size: 14 } %>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</turbo-frame>

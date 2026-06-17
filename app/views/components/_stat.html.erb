@@ -1,0 +1,19 @@
+<%#
+  Stat / metric block.
+  Locals:
+    label (required) — uppercase caption
+    value (required) — the big number/value
+    unit  (optional) — small trailing unit
+    meta  (optional) — small caption under the value
+    status(optional) — colors a leading dot in the label
+%>
+<div class="stat">
+  <div class="stat__label">
+    <% if local_assigns[:status] %><span class="dot" data-status="<%= status %>" aria-hidden="true"></span><% end %>
+    <%= label %>
+  </div>
+  <div class="stat__value">
+    <%= value %><% if local_assigns[:unit] %> <span class="stat__unit"><%= unit %></span><% end %>
+  </div>
+  <% if local_assigns[:meta] %><div class="stat__meta"><%= meta %></div><% end %>
+</div>

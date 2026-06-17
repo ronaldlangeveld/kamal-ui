@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "kamal·ui" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="kamal·ui">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0e1013" media="(prefers-color-scheme: dark)">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%# Design system: linked in cascade order. No build step (Propshaft + plain CSS). %>
+    <%= stylesheet_link_tag "tokens", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "base", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "components", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <% if content_for?(:bare) %>
+      <%# Chrome-less layout (e.g. login) %>
+      <%= yield %>
+    <% else %>
+      <div class="app">
+        <%= render "shared/topbar", current_nav: (@current_nav || :dashboard) %>
+
+        <main class="app__main">
+          <% if notice.present? || alert.present? %>
+            <div class="stack" style="margin-bottom: var(--space-5)">
+              <% if notice.present? %><%= render "components/flash", tone: "success", message: notice %><% end %>
+              <% if alert.present? %><%= render "components/flash", tone: "error", message: alert %><% end %>
+            </div>
+          <% end %>
+
+          <%= yield %>
+        </main>
+      </div>
+
+      <div class="toasts" id="toasts" data-controller="toasts"><%= yield :toasts %></div>
+    <% end %>
+  </body>
+</html>

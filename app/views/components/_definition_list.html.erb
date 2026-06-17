@@ -1,0 +1,26 @@
+<%#
+  Definition list (inspect / env). Renders key→value pairs.
+  Locals:
+    items (required) — Array of [key, value] pairs, OR Array of Hashes with
+                       :key, :value and optional :secret (boolean).
+  When :secret is true the value is masked with ••••••.
+%>
+<dl class="dl">
+  <% items.each do |item| %>
+    <% if item.is_a?(Array) %>
+      <% key, value, secret = item[0], item[1], false %>
+    <% else %>
+      <% key, value, secret = item[:key], item[:value], item[:secret] %>
+    <% end %>
+    <div>
+      <dt><%= key %></dt>
+      <dd>
+        <% if secret %>
+          <span class="secret">••••••••••••</span><span class="tag-secret">secret</span>
+        <% else %>
+          <%= value %>
+        <% end %>
+      </dd>
+    </div>
+  <% end %>
+</dl>

@@ -1,0 +1,38 @@
+<% content_for :title, "Activity — kamal·ui" %>
+
+<div class="page-head">
+  <div class="row-between wrap">
+    <div>
+      <h1>Activity</h1>
+      <p class="page-head__desc">Lifecycle actions across all services</p>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <% if @events.any? %>
+    <ul class="feed">
+      <% @events.each do |e| %>
+        <li class="feed__item">
+          <span class="feed__icon" data-status="<%= e.status_tone %>">
+            <%= render "components/icon", name: e.icon_name, size: 15 %>
+          </span>
+          <div class="feed__body">
+            <div class="feed__line">
+              <span class="avatar" style="width:20px;height:20px;font-size:10px"><%= e.actor.first(2).upcase %></span>
+              <span class="feed__actor"><%= e.actor %></span>
+              <span class="feed__action"><%= e.action %></span>
+              <span class="mono feed__target"><%= e.target %></span>
+              <%= render "components/pill", status: e.status_tone, label: e.result %>
+            </div>
+            <% if e.detail.present? %><div class="feed__detail"><%= e.detail %></div><% end %>
+          </div>
+          <time class="feed__time tnum" datetime="<%= e.created_at.iso8601 %>"><%= time_ago_in_words(e.created_at) %> ago</time>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <div class="card__body"><%= render "components/empty", title: "No activity yet",
+          desc: "Lifecycle actions (start/stop/restart) will appear here." %></div>
+  <% end %>
+</div>

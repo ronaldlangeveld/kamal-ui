@@ -1,0 +1,58 @@
+# frozen_string_literal: true
+
+# The single seam between kamal-ui and the runtime. Controllers and jobs talk
+# only to a DockerClient — never to Docker directly. Two backends ship:
+#
+#   * DockerClient::Fake  — in-memory sample data; the default in dev/test so the
+#                           app boots and demos with no Docker present.
+#   * DockerClient::Local — plain HTTP to the Docker Engine API via a socket-proxy.
+#
+# Selected by ENV["KAMAL_UI_DOCKER_BACKEND"] ("fake" | "local"); see
+# config/initializers/docker_client.rb.
+class DockerClient
+  class Error < StandardError; end
+
+  class << self
+    attr_writer :backend
+
+    def backend
+      @backend ||= ENV.fetch("KAMAL_UI_DOCKER_BACKEND", "fake").to_sym
+    end
+
+    # A fresh instance per request/job. Fake keeps a process-wide store so that
+    # in-memory mutations (start!/stop!/restart!) persist across requests.
+    def build
+      case backend
+      when :local then Local.new
+      when :fake  then Fake.new
+      else raise Error, "unknown docker backend: #{backend.inspect}"
+      end
+    end
+  end
+
+  # ---- Interface (subclasses implement) -------------------------------------
+
+  # @return [Array<Topology::App>]
+  def apps           = raise NotImplementedError
+  # @return [Array<Topology::Accessory>]
+  def accessories    = raise NotImplementedError
+  # @return [Topology::Container, nil] the kamal-proxy container
+  def proxy          = raise NotImplementedError
+  # @return [Array<Topology::Domain>]
+  def domains        = raise NotImplementedError
+  # @return [Topology::Container, nil]
+  def container(_id) = raise NotImplementedError
+
+  # @return [Array<Hash>] { time:, level:, message: }
+  def logs(_container, tail: 200, since: nil) = raise NotImplementedError
+
+  def start!(_container)   = raise NotImplementedError
+  def stop!(_container)    = raise NotImplementedError
+  def restart!(_container) = raise NotImplementedError
+
+  # @return [Boolean] backend reachable? (used by health checks)
+  def healthy? = raise NotImplementedError
+
+  # Env vars for a container, as [[key, value, secret?], …] with secrets masked.
+  def env(_id) = []
+end

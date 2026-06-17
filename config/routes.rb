@@ -1,0 +1,20 @@
+Rails.application.routes.draw do
+  # Health check (unauthenticated) for load balancers / uptime monitors.
+  get "up" => "rails/health#show", as: :rails_health_check
+
+  # Auth
+  resource :session, only: %i[new create destroy]
+
+  # Monitoring
+  resources :apps, only: :show, param: :id do
+    member { get :logs }
+  end
+  resources :domains, only: :index
+  get "activity" => "activity#index", as: :activity
+
+  # Lifecycle (mutating, CSRF-protected POSTs)
+  post "containers/:container_id/action" => "container_actions#create", as: :container_action
+
+  # Dashboard is home.
+  root to: "dashboard#index"
+end

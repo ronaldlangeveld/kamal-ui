@@ -1,0 +1,117 @@
+[
+  {
+    "Id": "aaa111",
+    "Name": "/blog-web-production-a1b2c3d",
+    "Image": "ghcr.io/acme/blog:latest",
+    "State": {
+      "Status": "running",
+      "StartedAt": "2026-06-13T08:00:00.000000000Z",
+      "Health": { "Status": "healthy" }
+    },
+    "Config": {
+      "Image": "ghcr.io/acme/blog:latest",
+      "Env": ["RAILS_ENV=production", "KAMAL_VERSION=a1b2c3d", "SECRET_KEY_BASE=supersecret"],
+      "Labels": { "service": "blog", "role": "web", "destination": "production" }
+    },
+    "NetworkSettings": { "Ports": { "3000/tcp": [{ "HostIp": "0.0.0.0", "HostPort": "80" }] } }
+  },
+  {
+    "Id": "bbb222",
+    "Name": "/blog-web-production-a1b2c3d-2",
+    "Image": "ghcr.io/acme/blog:latest",
+    "State": {
+      "Status": "running",
+      "StartedAt": "2026-06-13T08:00:00.000000000Z",
+      "Health": { "Status": "healthy" }
+    },
+    "Config": {
+      "Image": "ghcr.io/acme/blog:latest",
+      "Env": ["KAMAL_VERSION=a1b2c3d"],
+      "Labels": { "service": "blog", "role": "web", "destination": "production" }
+    },
+    "NetworkSettings": { "Ports": { "3000/tcp": [{ "HostIp": "0.0.0.0", "HostPort": "80" }] } }
+  },
+  {
+    "Id": "ccc333",
+    "Name": "/blog-job-production-a1b2c3d",
+    "Image": "ghcr.io/acme/blog:latest",
+    "State": {
+      "Status": "running",
+      "StartedAt": "2026-06-17T03:00:00.000000000Z",
+      "Health": { "Status": "starting" }
+    },
+    "Config": {
+      "Image": "ghcr.io/acme/blog:latest",
+      "Env": ["KAMAL_VERSION=a1b2c3d"],
+      "Labels": { "service": "blog", "role": "job", "destination": "production" }
+    },
+    "NetworkSettings": { "Ports": {} }
+  },
+  {
+    "Id": "ddd444",
+    "Name": "/api-web-production-f9e8d7c",
+    "Image": "ghcr.io/acme/api:latest",
+    "State": {
+      "Status": "running",
+      "StartedAt": "2026-06-17T00:00:00.000000000Z",
+      "Health": { "Status": "healthy" }
+    },
+    "Config": {
+      "Image": "ghcr.io/acme/api:latest",
+      "Env": ["KAMAL_VERSION=f9e8d7c"],
+      "Labels": { "service": "api", "role": "web", "destination": "production" }
+    },
+    "NetworkSettings": { "Ports": { "4000/tcp": [{ "HostIp": "0.0.0.0", "HostPort": "80" }] } }
+  },
+  {
+    "Id": "eee555",
+    "Name": "/blog-mysql",
+    "Image": "mysql:8.4",
+    "State": {
+      "Status": "running",
+      "StartedAt": "2026-06-05T08:00:00.000000000Z"
+    },
+    "Config": {
+      "Image": "mysql:8.4",
+      "Env": ["MYSQL_ROOT_PASSWORD=hunter2"],
+      "Labels": { "service": "blog-mysql", "destination": "production" }
+    },
+    "NetworkSettings": { "Ports": { "3306/tcp": null } }
+  },
+  {
+    "Id": "fff666",
+    "Name": "/kamal-proxy",
+    "Image": "basecamp/kamal-proxy:v0.9.0",
+    "State": {
+      "Status": "running",
+      "StartedAt": "2026-05-28T08:00:00.000000000Z",
+      "Health": { "Status": "healthy" }
+    },
+    "Config": {
+      "Image": "basecamp/kamal-proxy:v0.9.0",
+      "Env": [],
+      "Labels": {}
+    },
+    "NetworkSettings": {
+      "Ports": {
+        "80/tcp": [{ "HostIp": "0.0.0.0", "HostPort": "80" }],
+        "443/tcp": [{ "HostIp": "0.0.0.0", "HostPort": "443" }]
+      }
+    }
+  },
+  {
+    "Id": "ggg777",
+    "Name": "/blog-web-production-old1234",
+    "Image": "ghcr.io/acme/blog:old",
+    "State": {
+      "Status": "exited",
+      "StartedAt": "0001-01-01T00:00:00Z"
+    },
+    "Config": {
+      "Image": "ghcr.io/acme/blog:old",
+      "Env": ["KAMAL_VERSION=old1234"],
+      "Labels": { "service": "blog", "role": "web", "destination": "production" }
+    },
+    "NetworkSettings": { "Ports": {} }
+  }
+]

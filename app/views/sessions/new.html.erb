@@ -1,0 +1,41 @@
+<% content_for :title, "Sign in — kamal·ui" %>
+<% content_for :bare, true %>
+
+<div class="auth">
+  <div class="auth__card">
+    <div class="auth__brand">
+      <span class="wordmark" style="font-size: var(--text-lg)">
+        kamal<span class="wordmark__dot">·</span>ui
+      </span>
+    </div>
+
+    <h1 class="auth__title">Sign in</h1>
+    <p class="auth__desc">Control your Kamal deployments.</p>
+
+    <% if alert.present? %>
+      <div style="margin-bottom: var(--space-5)">
+        <%= render "components/flash", tone: "error", message: alert %>
+      </div>
+    <% end %>
+
+    <%= form_with url: session_path, method: :post do |f| %>
+      <div class="field">
+        <label class="field__label" for="email_address">Email</label>
+        <%= f.email_field :email_address, id: "email_address", class: "input",
+              placeholder: "you@company.com", autocomplete: "username", autofocus: true %>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="password">Password</label>
+        <%= f.password_field :password, id: "password", class: "input",
+              placeholder: "••••••••", autocomplete: "current-password" %>
+      </div>
+
+      <div style="margin-top: var(--space-6)">
+        <%= render "components/button", label: "Sign in", variant: "primary", type: "submit", block: true %>
+      </div>
+    <% end %>
+
+    <p class="auth__foot">Protected dashboard · self-hosted</p>
+  </div>
+</div>

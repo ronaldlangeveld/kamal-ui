@@ -1,0 +1,14 @@
+<%#
+  Empty state.
+  Locals:
+    title (required)
+    desc  (optional)
+    icon  (optional) — icon name for components/icon (default "box")
+  Optional block renders an action row beneath the copy.
+%>
+<div class="empty">
+  <span class="empty__icon"><%= render "components/icon", name: (local_assigns[:icon] || "box"), size: 20 %></span>
+  <div class="empty__title"><%= title %></div>
+  <% if local_assigns[:desc] %><div class="empty__desc"><%= desc %></div><% end %>
+  <% if block_given? %><div class="row" style="margin-top: var(--space-3)"><%= yield %></div><% end %>
+</div>

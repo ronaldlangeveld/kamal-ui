@@ -1,0 +1,10 @@
+<%#
+  Inline flash banner.
+  Locals:
+    tone    (required) — success | warning | error | info
+    message (required) — text
+%>
+<div class="flash" data-tone="<%= tone %>" role="status">
+  <%= render "components/icon", name: tone, size: 16 %>
+  <span><%= message %></span>
+</div>

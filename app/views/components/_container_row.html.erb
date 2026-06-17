@@ -1,0 +1,49 @@
+<%#
+  Container row — the scannable, status-first unit of the dashboard.
+
+  DATA CONTRACT
+  Expects `container` responding to:
+    #status      → running | exited | restarting           (lifecycle)
+    #health      → healthy | unhealthy | starting | none    (healthcheck)
+    #short_name  → String (e.g. "blog-web-a1b2c3")
+    #version     → String sha (full; displayed truncated to 7)
+    #image       → String (e.g. "ghcr.io/me/blog:latest")
+    #uptime      → String already humanized (e.g. "4d 6h")
+    #ports       → Array<String> (e.g. ["80→3000"])
+    #role        → String (web/job…)            [optional in row]
+
+  The pill shows lifecycle status; a second dot shows health so both are
+  scannable at a glance.
+%>
+<div class="crow">
+  <div class="crow__cell crow__cell--status">
+    <%= render "components/pill", status: container.status %>
+  </div>
+
+  <div class="crow__cell crow__name">
+    <span class="dot" data-status="<%= container.health %>" title="health: <%= container.health %>" aria-hidden="true"></span>
+    <span class="truncate mono" title="<%= container.short_name %>"><%= container.short_name %></span>
+  </div>
+
+  <div class="crow__cell crow__cell--role">
+    <span class="crow__value"><%= container.role %></span>
+  </div>
+
+  <div class="crow__cell crow__cell--sha">
+    <span class="crow__sha" title="<%= container.version %>"><%= container.version.to_s.first(7) %></span>
+  </div>
+
+  <div class="crow__cell crow__cell--image">
+    <span class="crow__value truncate" title="<%= container.image %>"><%= container.image %></span>
+  </div>
+
+  <div class="crow__cell crow__cell--ports">
+    <div class="ports">
+      <% Array(container.ports).each do |p| %><span class="port"><%= p %></span><% end %>
+    </div>
+  </div>
+
+  <div class="crow__cell crow__cell--uptime cell--num">
+    <span class="crow__value tnum"><%= container.uptime %></span>
+  </div>
+</div>

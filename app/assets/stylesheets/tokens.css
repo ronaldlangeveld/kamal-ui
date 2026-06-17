@@ -1,0 +1,186 @@
+/* ==========================================================================
+   kamal·ui — Design Tokens
+   --------------------------------------------------------------------------
+   The single source of truth for color, space, type, radius, shadow and
+   z-index. Light tokens are the default; dark tokens override via
+   prefers-color-scheme. Everything downstream consumes these variables, so
+   re-theming means editing only this file.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---- Neutral ramp (near-monochrome) -------------------------------- */
+  --gray-0:  #ffffff;
+  --gray-25: #fcfcfd;
+  --gray-50: #f7f8fa;
+  --gray-100:#eef0f3;
+  --gray-150:#e4e7ec;
+  --gray-200:#d6dae1;
+  --gray-300:#b7bec9;
+  --gray-400:#919aa8;
+  --gray-500:#69727f;
+  --gray-600:#4d5562;
+  --gray-700:#384049;
+  --gray-800:#262b32;
+  --gray-900:#171a1f;
+  --gray-950:#0e1013;
+
+  /* ---- Accent (one color, used sparingly) ---------------------------- */
+  --accent-50:  #eef4ff;
+  --accent-100: #dde8ff;
+  --accent-300: #93b4ff;
+  --accent-500: #3a6df0;
+  --accent-600: #2f59cc;
+  --accent-700: #2747a3;
+
+  /* ---- Raw semantic hues --------------------------------------------- */
+  --green-50:#e9f8f0; --green-500:#16a36a; --green-600:#0f8556; --green-700:#0c6b46;
+  --amber-50:#fdf3e2; --amber-500:#d8920a; --amber-600:#b3790a; --amber-700:#8a5e08;
+  --red-50:  #fdecec; --red-500:  #dc4040; --red-600:  #c12f2f; --red-700:  #9c2626;
+
+  /* ---- Semantic role tokens (light) ---------------------------------- */
+  --bg:            var(--gray-50);
+  --bg-elevated:   var(--gray-0);
+  --bg-sunken:     var(--gray-100);
+  --bg-inset:      var(--gray-100);
+  --surface:       var(--gray-0);
+  --surface-hover: var(--gray-50);
+
+  --border:        var(--gray-150);
+  --border-strong: var(--gray-200);
+  --border-faint:  var(--gray-100);
+
+  --text:          var(--gray-900);
+  --text-muted:    var(--gray-600);
+  --text-subtle:   var(--gray-500);
+  --text-faint:    var(--gray-400);
+  --text-inverse:  var(--gray-0);
+
+  --accent:        var(--accent-500);
+  --accent-hover:  var(--accent-600);
+  --accent-fg:     #ffffff;
+  --accent-soft:   var(--accent-50);
+
+  /* Status: foreground (text/dot), border, and soft background */
+  --ok-fg:    var(--green-600);  --ok-bg:    var(--green-50);  --ok-bd:    #bfe6d2;
+  --warn-fg:  var(--amber-600);  --warn-bg:  var(--amber-50); --warn-bd:  #f2dba8;
+  --bad-fg:   var(--red-600);    --bad-bg:   var(--red-50);   --bad-bd:   #f4c4c4;
+  --neutral-fg: var(--gray-500); --neutral-bg: var(--gray-100); --neutral-bd: var(--gray-200);
+
+  /* Terminal / log panel (intentionally dark in both themes) */
+  --term-bg:   #0e1013;
+  --term-text: #d6dae1;
+  --term-dim:  #69727f;
+  --term-line: #1c2026;
+
+  /* ---- Spacing scale (4px base) -------------------------------------- */
+  --space-0:  0;
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* ---- Radius -------------------------------------------------------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  /* ---- Type scale ---------------------------------------------------- */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+               "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code",
+               Menlo, Consolas, "Liberation Mono", monospace;
+
+  --text-2xs: 11px;
+  --text-xs:  12px;
+  --text-sm:  13px;
+  --text-md:  14px;
+  --text-lg:  16px;
+  --text-xl:  20px;
+  --text-2xl: 26px;
+  --text-3xl: 32px;
+
+  --leading-tight:  1.25;
+  --leading-normal: 1.5;
+  --leading-loose:  1.7;
+
+  --weight-normal:  400;
+  --weight-medium:  500;
+  --weight-semibold:600;
+
+  --tracking-tight: -0.01em;
+  --tracking-wide:  0.04em;
+
+  /* ---- Shadows (deliberately minimal) -------------------------------- */
+  --shadow-none: none;
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 1px rgba(16, 24, 40, 0.03);
+  --shadow-pop: 0 6px 24px rgba(16, 24, 40, 0.10), 0 1px 2px rgba(16, 24, 40, 0.06);
+  --ring: 0 0 0 3px var(--accent-soft);
+
+  /* ---- Layout ---------------------------------------------------------*/
+  --topbar-h: 52px;
+  --content-max: 1120px;
+
+  /* ---- Z-index --------------------------------------------------------*/
+  --z-base:    0;
+  --z-sticky:  100;
+  --z-topbar:  200;
+  --z-dropdown:300;
+  --z-toast:   400;
+
+  /* ---- Motion ---------------------------------------------------------*/
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 90ms;
+  --dur:      150ms;
+}
+
+/* ==========================================================================
+   Dark theme — overrides only the semantic role tokens
+   ========================================================================== */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:            var(--gray-950);
+    --bg-elevated:   var(--gray-900);
+    --bg-sunken:     #0a0c0e;
+    --bg-inset:      var(--gray-800);
+    --surface:       var(--gray-900);
+    --surface-hover: var(--gray-800);
+
+    --border:        #23272e;
+    --border-strong: var(--gray-700);
+    --border-faint:  #1a1d22;
+
+    --text:          var(--gray-100);
+    --text-muted:    var(--gray-400);
+    --text-subtle:   var(--gray-500);
+    --text-faint:    var(--gray-600);
+    --text-inverse:  var(--gray-950);
+
+    --accent:        var(--accent-300);
+    --accent-hover:  #b0c8ff;
+    --accent-fg:     var(--gray-950);
+    --accent-soft:   rgba(58, 109, 240, 0.14);
+
+    --ok-fg:    #4cd093; --ok-bg:    rgba(22,163,106,0.13);  --ok-bd:    rgba(22,163,106,0.32);
+    --warn-fg:  #f0b340; --warn-bg:  rgba(216,146,10,0.13);  --warn-bd:  rgba(216,146,10,0.32);
+    --bad-fg:   #f07070; --bad-bg:   rgba(220,64,64,0.13);   --bad-bd:   rgba(220,64,64,0.34);
+    --neutral-fg: var(--gray-400); --neutral-bg: var(--gray-800); --neutral-bd: var(--gray-700);
+
+    --shadow-xs: 0 1px 2px rgba(0,0,0,0.30);
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.35);
+    --shadow-pop:0 8px 28px rgba(0,0,0,0.55), 0 1px 2px rgba(0,0,0,0.4);
+    --ring: 0 0 0 3px var(--accent-soft);
+  }
+}

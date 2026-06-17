@@ -1,0 +1,13 @@
+<%#
+  Small badge (TLS / kind / misc labels).
+  Locals:
+    label   (required)
+    variant (optional) — accent | plain | (default neutral)
+    status  (optional) — applies a status tone instead of variant
+    icon    (optional) — raw inline SVG (html_safe)
+%>
+<% variant ||= local_assigns[:variant] %>
+<% klass = ["badge"]; klass << "badge--#{variant}" if variant %>
+<span class="<%= klass.join(' ') %>" <%= "data-status=#{local_assigns[:status]}".html_safe if local_assigns[:status] %>>
+  <% if local_assigns[:icon] %><%= icon.html_safe %><% end %><%= label %>
+</span>

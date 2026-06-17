@@ -1,0 +1,21 @@
+<%#
+  Card with optional header. Pass body via block.
+  Locals:
+    title (optional) — header title; header is omitted when absent
+    flush (optional) — remove body padding (for tables/lists)
+  Usage:
+    <%= render "components/card", title: "Environment" do %>
+      …body…
+    <% end %>
+%>
+<div class="card">
+  <% if local_assigns[:title] %>
+    <div class="card__head">
+      <span class="card__title"><%= title %></span>
+      <% if local_assigns[:actions] %><span style="margin-left:auto"><%= actions %></span><% end %>
+    </div>
+  <% end %>
+  <div class="card__body <%= 'card__body--flush' if local_assigns[:flush] %>">
+    <%= yield if block_given? %>
+  </div>
+</div>

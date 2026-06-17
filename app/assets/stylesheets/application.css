@@ -1,0 +1,16 @@
+/*
+ * kamal·ui — stylesheet entry point.
+ *
+ * The design system is split into three cascade layers, each in its own file
+ * and linked individually from app/views/layouts/application.html.erb so
+ * Propshaft serves them with stable, digested URLs (no @import resolution
+ * needed, no build step):
+ *
+ *   1. tokens.css      — design tokens (color light+dark, space, type, …)
+ *   2. base.css        — reset + base element styles + tiny utilities
+ *   3. components.css  — the reusable component classes
+ *
+ * This file is intentionally empty of rules. Keep page-specific tweaks out of
+ * here; prefer extending the component layer. See DESIGN.md for the full
+ * system and the per-component data contracts.
+ */

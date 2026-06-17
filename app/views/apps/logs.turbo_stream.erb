@@ -1,0 +1,9 @@
+<%= turbo_stream.update "#{@dom_id}-body" do %>
+  <% @lines.each do |line| %>
+    <div class="logline">
+      <span class="logline__time"><%= line[:time] %></span>
+      <span class="logline__lvl" data-lvl="<%= line[:level] %>"><%= line[:level] %></span>
+      <span class="logline__msg"><%= line[:message] %></span>
+    </div>
+  <% end %>
+<% end %>

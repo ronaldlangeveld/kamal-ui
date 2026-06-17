@@ -1,0 +1,84 @@
+<% content_for :title, "#{@app.service} — kamal·ui" %>
+
+<div class="page-head">
+  <div class="row-between wrap">
+    <div>
+      <div class="row" style="font-size: var(--text-xs); color: var(--text-faint); margin-bottom: 4px">
+        <a href="<%= root_path %>" class="muted">Dashboard</a>
+        <span aria-hidden="true">/</span>
+        <span>Services</span>
+      </div>
+      <div class="page-head__title">
+        <h1><%= @app.service %></h1>
+        <span class="service__dest"><%= @app.destination %></span>
+        <%= render "components/pill", status: "running", label: "Running" %>
+      </div>
+      <p class="page-head__desc">
+        <%= pluralize(@app.containers.size, "container") %> across <%= pluralize(@app.roles.size, "role") %>
+        <% if @app.version %> · version <span class="mono"><%= @app.version.first(7) %></span><% end %>
+        <% if @app.image %> · image <span class="mono"><%= @app.image %></span><% end %>
+      </p>
+    </div>
+  </div>
+</div>
+
+<%# ---- Containers ---- %>
+<div class="section">
+  <div class="section__head"><span class="section__title">Containers</span></div>
+  <%= render "components/service", app: @app %>
+</div>
+
+<%# ---- Lifecycle actions ---- %>
+<div class="section">
+  <div class="section__head"><span class="section__title">Lifecycle</span></div>
+  <div class="table-wrap">
+    <table class="table table--rows">
+      <thead>
+        <tr><th>Container</th><th>Status</th><th class="cell--tight">Actions</th></tr>
+      </thead>
+      <tbody>
+        <% @app.containers.each do |container| %>
+          <tr>
+            <td class="mono"><%= container.short_name %></td>
+            <td><%= render "components/pill", status: container.status %></td>
+            <td class="cell--tight">
+              <%= render "containers/actions", container: container %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%# ---- Inspect (env) ---- %>
+<div class="section">
+  <div class="section__head"><span class="section__title">Inspect · Environment</span></div>
+  <div class="card">
+    <div class="card__head">
+      <%= render "components/icon", name: "server", size: 16 %>
+      <span class="card__title">Environment</span>
+    </div>
+    <div class="card__body card__body--flush">
+      <% if @env.any? %>
+        <%= render "components/definition_list", items: @env %>
+      <% else %>
+        <div class="card__body"><span class="muted">No environment available.</span></div>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<%# ---- Live logs ---- %>
+<% if @primary %>
+  <div class="section"
+       data-controller="logs"
+       data-logs-url-value="<%= logs_app_path(@app.service, container: @primary.id, format: :turbo_stream) %>"
+       data-logs-interval-value="5000">
+    <div class="section__head">
+      <span class="section__title">Logs</span>
+      <span class="subtle" style="font-size: var(--text-xs)"><%= @primary.short_name %> · last <%= @logs.size %> lines</span>
+    </div>
+    <%= render "components/log_viewer", title: @primary.short_name, lines: @logs, following: true, dom_id: @log_dom_id %>
+  </div>
+<% end %>

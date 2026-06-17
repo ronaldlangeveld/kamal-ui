@@ -1,0 +1,18 @@
+<%#
+  Toast (transient notification). Drop inside a `.toasts` container.
+  Designed Turbo-Stream friendly: append toasts into #toasts.
+  Locals:
+    tone    (required) — success | warning | error | info
+    title   (required)
+    message (optional)
+%>
+<div class="toast" data-tone="<%= tone %>" role="status">
+  <span class="toast__icon"><%= render "components/icon", name: tone, size: 16 %></span>
+  <div class="toast__body">
+    <div class="toast__title"><%= title %></div>
+    <% if local_assigns[:message] %><div class="toast__msg"><%= message %></div><% end %>
+  </div>
+  <button type="button" class="toast__close" aria-label="Dismiss">
+    <%= render "components/icon", name: "close", size: 14 %>
+  </button>
+</div>

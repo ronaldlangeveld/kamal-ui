@@ -1,0 +1,51 @@
+<%#
+  Top bar — the only persistent chrome. Slim, quiet, sticky.
+  Locals (all optional, default to demo values):
+    current_nav   — :dashboard | :domains | :activity  (highlights nav item)
+    destination   — string shown in the env/destination selector
+    connected     — boolean for the connection-status dot
+%>
+<% current_nav ||= local_assigns[:current_nav] || :dashboard %>
+<% destination  ||= local_assigns[:destination] || "production" %>
+<% connected = local_assigns.fetch(:connected, true) %>
+
+<header class="topbar">
+  <a href="<%= root_path %>" class="wordmark" aria-label="kamal·ui home">
+    kamal<span class="wordmark__dot">·</span>ui
+  </a>
+
+  <span class="divider" aria-hidden="true"></span>
+
+  <button type="button" class="select-chip" aria-haspopup="listbox" title="Switch destination">
+    <span class="dot" data-status="running" aria-hidden="true"></span>
+    <%= destination %>
+    <svg class="select-chip__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+  <nav class="topbar__nav" aria-label="Primary">
+    <a class="nav-item" href="<%= root_path %>"    <%= 'aria-current=page'.html_safe if current_nav == :dashboard %>>Dashboard</a>
+    <a class="nav-item" href="<%= domains_path %>" <%= 'aria-current=page'.html_safe if current_nav == :domains %>>Domains</a>
+    <a class="nav-item" href="<%= activity_path %>" <%= 'aria-current=page'.html_safe if current_nav == :activity %>>Activity</a>
+  </nav>
+
+  <span class="topbar__spacer"></span>
+
+  <div class="topbar__right">
+    <span class="conn" title="<%= connected ? 'Connected to host' : 'Disconnected' %>">
+      <span class="dot <%= 'dot--pulse' if connected %>" data-status="<%= connected ? 'running' : 'down' %>" aria-hidden="true"></span>
+      <%= connected ? "Live" : "Offline" %>
+    </span>
+
+    <span class="divider" aria-hidden="true"></span>
+
+    <% if respond_to?(:current_user) && current_user %>
+      <button type="button" class="avatar" aria-haspopup="menu" title="<%= current_user.email_address %>">
+        <%= current_user.email_address.first(2).upcase %>
+      </button>
+      <%= button_to "Sign out", session_path, method: :delete, form: { style: "display:inline" },
+            class: "btn btn--ghost btn--sm" %>
+    <% end %>
+  </div>
+</header>

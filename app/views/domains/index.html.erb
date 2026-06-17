@@ -1,0 +1,61 @@
+<% content_for :title, "Domains — kamal·ui" %>
+
+<div class="page-head">
+  <div class="row-between wrap">
+    <div>
+      <h1>Domains</h1>
+      <p class="page-head__desc">
+        kamal-proxy routing table · <%= pluralize(@domains.size, "host") %> ·
+        <span class="subtle">TLS shows configuration, not live cert status</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<% if @domains.any? %>
+  <div class="table-wrap">
+    <table class="table table--rows">
+      <thead>
+        <tr>
+          <th>Host</th>
+          <th>Service</th>
+          <th>Path</th>
+          <th>Target</th>
+          <th>TLS</th>
+          <th class="cell--tight">State</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @domains.each do |d| %>
+          <tr>
+            <td>
+              <span class="row" style="gap: 6px">
+                <%= render "components/icon", name: "globe", size: 14 %>
+                <span class="mono"><%= d.host %></span>
+              </span>
+            </td>
+            <td><%= d.service %></td>
+            <td class="cell--mono"><%= d.path_prefix %></td>
+            <td class="cell--mono"><%= d.target %></td>
+            <td>
+              <% case d.tls %>
+              <% when "letsencrypt" %>
+                <%= render "components/badge", label: "Let's Encrypt", variant: "accent",
+                      icon: capture { render "components/icon", name: "lock", size: 12 } %>
+              <% when "custom" %>
+                <%= render "components/badge", label: "Custom cert", variant: "accent",
+                      icon: capture { render "components/icon", name: "lock", size: 12 } %>
+              <% else %>
+                <%= render "components/badge", label: "off", variant: "plain" %>
+              <% end %>
+            </td>
+            <td class="cell--tight"><%= render "components/pill", status: d.state %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <%= render "components/empty", title: "No domains",
+        desc: "No kamal-proxy state found. The kamal-proxy-config volume may be absent or empty." %>
+<% end %>

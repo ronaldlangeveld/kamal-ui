@@ -1,0 +1,34 @@
+{
+  "blog": {
+    "service": "blog",
+    "active_targets": ["10.0.0.4:3000"],
+    "options": {
+      "hosts": ["blog.acme.com", "www.acme.com"],
+      "path_prefixes": ["/"],
+      "tls_enabled": true,
+      "acme_directory": "https://acme-v02.api.letsencrypt.org/directory"
+    },
+    "pause_controller": { "state": 0 }
+  },
+  "api": {
+    "service": "api",
+    "active_targets": ["10.0.0.5:4000"],
+    "options": {
+      "hosts": ["api.acme.com"],
+      "path_prefixes": ["/v1"],
+      "tls_enabled": true,
+      "certificate_path": "/certs/api.pem"
+    },
+    "pause_controller": { "state": 1 }
+  },
+  "status": {
+    "service": "status",
+    "active_targets": ["10.0.0.6:8080"],
+    "options": {
+      "hosts": [],
+      "path_prefixes": ["/"],
+      "tls_enabled": false
+    },
+    "pause_controller": { "state": 2 }
+  }
+}

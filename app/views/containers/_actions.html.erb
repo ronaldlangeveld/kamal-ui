@@ -1,0 +1,18 @@
+<%#
+  Lifecycle action buttons for one container. CSRF-protected POSTs that enqueue
+  ContainerActionJob. Stop & restart require a confirm dialog (Turbo).
+  Local: container (responds to #id, #status)
+%>
+<div class="row" style="gap: var(--space-2)">
+  <% if container.status == "running" %>
+    <%= button_to "Restart", container_action_path(container.id, container_action: "restart"),
+          method: :post, class: "btn btn--ghost btn--sm",
+          form: { data: { turbo_confirm: "Restart #{container.short_name}?" } } %>
+    <%= button_to "Stop", container_action_path(container.id, container_action: "stop"),
+          method: :post, class: "btn btn--danger btn--sm",
+          form: { data: { turbo_confirm: "Stop #{container.short_name}? It will go offline." } } %>
+  <% else %>
+    <%= button_to "Start", container_action_path(container.id, container_action: "start"),
+          method: :post, class: "btn btn--primary btn--sm" %>
+  <% end %>
+</div>

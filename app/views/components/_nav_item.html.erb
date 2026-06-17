@@ -1,0 +1,14 @@
+<%#
+  Nav item (works in top nav or a sidebar).
+  Locals:
+    label  (required)
+    href   (required)
+    active (optional) — boolean
+    icon   (optional) — icon name for components/icon
+    count  (optional) — trailing count
+%>
+<a class="nav-item" href="<%= href %>" <%= 'aria-current=page'.html_safe if local_assigns[:active] %>>
+  <% if local_assigns[:icon] %><span class="nav-item__icon"><%= render "components/icon", name: icon, size: 15 %></span><% end %>
+  <%= label %>
+  <% if local_assigns[:count] %><span class="nav-item__count"><%= count %></span><% end %>
+</a>

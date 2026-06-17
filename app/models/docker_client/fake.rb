@@ -1,0 +1,180 @@
+# frozen_string_literal: true
+
+class DockerClient
+  # In-memory backend with realistic sample data so the app boots and demos with
+  # zero Docker present. start!/stop!/restart! mutate a process-wide store so the
+  # UI and tests observe state changes.
+  class Fake < DockerClient
+    # Process-wide so mutations survive across requests within a server boot.
+    def self.store
+      @store ||= Store.new
+    end
+
+    def self.reset!
+      @store = Store.new
+    end
+
+    def initialize(store: self.class.store)
+      super()
+      @store = store
+    end
+
+    def apps
+      @store.containers.values.select { |c| c.kind == "app" }
+            .group_by { |c| [ c.service, c.destination ] }
+            .map do |(service, destination), app_containers|
+        roles = app_containers.group_by(&:role).map do |name, cs|
+          Topology::Role.new(name: name, containers: cs)
+        end
+        Topology::App.new(service: service, destination: destination, roles: roles)
+      end
+    end
+
+    def accessories
+      @store.containers.values.select(&:accessory?).map do |c|
+        Topology::Accessory.new(name: c.short_name, service: c.service, container: c)
+      end
+    end
+
+    def proxy
+      @store.containers.values.find(&:proxy?)
+    end
+
+    def domains
+      @store.domains
+    end
+
+    def container(id)
+      @store.containers[id]
+    end
+
+    def env(id)
+      @store.env[id] || []
+    end
+
+    def logs(container, tail: 200, since: nil)
+      id = container.respond_to?(:id) ? container.id : container
+      @store.logs_for(id, tail: tail)
+    end
+
+    def start!(container)   = transition(container, status: "running", health: "starting")
+    def stop!(container)    = transition(container, status: "exited",  health: "none")
+    def restart!(container) = transition(container, status: "running", health: "starting", restart: true)
+
+    def healthy? = true
+
+    private
+
+    def transition(container, status:, health:, restart: false)
+      id = container.respond_to?(:id) ? container.id : container
+      c = @store.containers[id]
+      raise Error, "unknown container: #{id}" unless c
+
+      c.status = status
+      c.health = health
+      c.started_at = Time.current if status == "running"
+      true
+    end
+
+    # ---- Sample data -------------------------------------------------------
+    class Store
+      attr_reader :containers, :domains, :env
+
+      def initialize
+        @containers = build_containers.index_by(&:id)
+        @domains    = build_domains
+        @env        = build_env
+      end
+
+      def logs_for(id, tail: 200)
+        c = @containers[id]
+        seed = id.to_s.bytes.sum
+        Array.new([ tail, 9 ].min) { |i| synth_line(c, seed + i, i) }
+      end
+
+      private
+
+      def c(attrs)
+        Topology::Container.new(**attrs)
+      end
+
+      def build_containers
+        [
+          c(id: "blog-web-1", status: "running", health: "healthy", short_name: "blog-web-a1b2c3d",
+            version: "a1b2c3d9f4e8b21", image: "ghcr.io/acme/blog:latest", started_at: 4.days.ago,
+            ports: [ "80→3000" ], role: "web", service: "blog", kind: "app", destination: "production"),
+          c(id: "blog-web-2", status: "running", health: "healthy", short_name: "blog-web-7f8e9a0",
+            version: "a1b2c3d9f4e8b21", image: "ghcr.io/acme/blog:latest", started_at: 4.days.ago,
+            ports: [ "80→3000" ], role: "web", service: "blog", kind: "app", destination: "production"),
+          c(id: "blog-job-1", status: "running", health: "starting", short_name: "blog-job-3c4d5e6",
+            version: "a1b2c3d9f4e8b21", image: "ghcr.io/acme/blog:latest", started_at: 2.minutes.ago,
+            ports: [], role: "job", service: "blog", kind: "app", destination: "production"),
+          c(id: "api-web-1", status: "running", health: "healthy", short_name: "api-web-f9e8d7c",
+            version: "f9e8d7c1a2b3c45", image: "ghcr.io/acme/api:latest", started_at: 6.hours.ago,
+            ports: [ "80→4000" ], role: "web", service: "api", kind: "app", destination: "production"),
+          c(id: "api-web-2", status: "running", health: "healthy", short_name: "api-web-2b1c0d9",
+            version: "f9e8d7c1a2b3c45", image: "ghcr.io/acme/api:latest", started_at: 6.hours.ago,
+            ports: [ "80→4000" ], role: "web", service: "api", kind: "app", destination: "production"),
+          c(id: "blog-mysql", status: "running", health: "healthy", short_name: "blog-mysql",
+            version: nil, image: "mysql:8.4", started_at: 12.days.ago, ports: [ "3306" ],
+            role: nil, service: "blog", kind: "accessory", destination: "production"),
+          c(id: "blog-redis", status: "running", health: "healthy", short_name: "blog-redis",
+            version: nil, image: "redis:7.4", started_at: 12.days.ago, ports: [ "6379" ],
+            role: nil, service: "blog", kind: "accessory", destination: "production"),
+          c(id: "kamal-proxy", status: "running", health: "healthy", short_name: "kamal-proxy",
+            version: nil, image: "basecamp/kamal-proxy:v0.9.0", started_at: 20.days.ago,
+            ports: [ "80", "443" ], role: nil, service: "kamal", kind: "proxy", destination: nil)
+        ]
+      end
+
+      def build_domains
+        [
+          Topology::Domain.new(host: "blog.acme.com", service: "blog", path_prefix: "/",
+                               target: "10.0.0.4:3000", tls: "letsencrypt", state: "active"),
+          Topology::Domain.new(host: "www.acme.com", service: "blog", path_prefix: "/",
+                               target: "10.0.0.4:3000", tls: "letsencrypt", state: "active"),
+          Topology::Domain.new(host: "acme.com", service: "blog", path_prefix: "/",
+                               target: "10.0.0.4:3000", tls: "letsencrypt", state: "active"),
+          Topology::Domain.new(host: "api.acme.com", service: "api", path_prefix: "/v1",
+                               target: "10.0.0.5:4000", tls: "letsencrypt", state: "active"),
+          Topology::Domain.new(host: "old.acme.com", service: "blog", path_prefix: "/",
+                               target: "10.0.0.4:3000", tls: "off", state: "stopped")
+        ]
+      end
+
+      def build_env
+        masked = lambda do |pairs|
+          pairs.map { |k, v, secret| { key: k, value: secret ? "secret" : v, secret: !!secret } }
+        end
+        {
+          "blog-web-1" => masked.call([
+            [ "RAILS_ENV", "production" ], [ "WEB_CONCURRENCY", "2" ], [ "RAILS_MAX_THREADS", "5" ],
+            [ "DATABASE_URL", nil, true ], [ "REDIS_URL", "redis://blog-redis:6379/0" ],
+            [ "SECRET_KEY_BASE", nil, true ], [ "KAMAL_VERSION", "a1b2c3d" ]
+          ]),
+          "api-web-1" => masked.call([
+            [ "RAILS_ENV", "production" ], [ "WEB_CONCURRENCY", "4" ],
+            [ "DATABASE_URL", nil, true ], [ "KAMAL_VERSION", "f9e8d7c" ]
+          ])
+        }
+      end
+
+      def synth_line(container, seed, idx)
+        templates = [
+          [ :info,  %(Started GET "/articles/hello-world" for 10.0.0.4) ],
+          [ :info,  "Processing by ArticlesController#show as HTML" ],
+          [ :info,  "  Rendered articles/show.html.erb (Duration: 18.2ms)" ],
+          [ :info,  "Completed 200 OK in 31ms (Views: 18.4ms | DB: 6.1ms)" ],
+          [ :warn,  "Slow query (612ms): SELECT * FROM comments WHERE article_id = $1" ],
+          [ :info,  "[ActiveJob] Enqueued PublishJob (Job ID: 9f2c) to SolidQueue" ],
+          [ :debug, "Cache read: views/articles/42-20240617 (hit)" ],
+          [ :error, "Net::ReadTimeout connecting to https://api.unsplash.com (retrying 1/3)" ],
+          [ :info,  "Healthcheck OK — GET /up 200 in 4ms" ]
+        ]
+        level, message = templates[idx % templates.size]
+        t = (Time.current - (templates.size - idx).seconds)
+        { time: t.strftime("%H:%M:%S.%L"), level: level.to_s, message: message }
+      end
+    end
+  end
+end

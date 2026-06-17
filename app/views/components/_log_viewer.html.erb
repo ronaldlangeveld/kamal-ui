@@ -1,0 +1,44 @@
+<%#
+  Log viewer shell — a dark terminal-ish panel with a follow toggle.
+  Turbo-friendly: stream new lines by appending into the #<dom_id>-body element.
+
+  Locals:
+    title (optional) — panel title (default "logs")
+    lines (optional) — Array of Hashes: { time:, level:, message: }
+                       level ∈ info | warn | error | debug
+    following (optional) — boolean, initial follow-toggle state (default true)
+    dom_id (optional) — id stem for Turbo targeting (default "logs")
+%>
+<% title     ||= local_assigns[:title] || "logs" %>
+<% following   = local_assigns.fetch(:following, true) %>
+<% dom_id    ||= local_assigns[:dom_id] || "logs" %>
+<% lines     ||= local_assigns[:lines] || [] %>
+
+<div class="logs" id="<%= dom_id %>">
+  <div class="logs__bar">
+    <span class="logs__title">
+      <%= render "components/icon", name: "logs", size: 14 %>
+      <%= title %>
+    </span>
+    <span class="logs__spacer"></span>
+
+    <button type="button" class="logs__btn">
+      <%= render "components/icon", name: "search", size: 13 %> filter
+    </button>
+
+    <label class="logs__follow">
+      <span class="switch <%= 'is-on' if following %>" role="switch" aria-checked="<%= following %>"></span>
+      follow
+    </label>
+  </div>
+
+  <div class="logs__body" id="<%= dom_id %>-body">
+    <% lines.each do |line| %>
+      <div class="logline">
+        <span class="logline__time"><%= line[:time] %></span>
+        <span class="logline__lvl" data-lvl="<%= line[:level] %>"><%= line[:level] %></span>
+        <span class="logline__msg"><%= line[:message] %></span>
+      </div>
+    <% end %>
+  </div>
+</div>

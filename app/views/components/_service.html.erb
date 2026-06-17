@@ -1,0 +1,56 @@
+<%#
+  Service group — renders a KamalApp as service → roles → container rows.
+
+  DATA CONTRACT
+  Expects `app` (a KamalApp) responding to:
+    #service     → String         (e.g. "blog")
+    #destination → String         (e.g. "production")
+    #roles       → Array<Role>
+  Each Role responds to:
+    #name        → String         (web/job…)
+    #containers  → Array<Container>  (see _container_row contract)
+
+  Optional local:
+    summary      → Array of [label, status] for the header chips
+%>
+<section class="service" style="container-type: inline-size">
+  <div class="service__head">
+    <div class="service__title">
+      <%= render "components/icon", name: "box", size: 16 %>
+      <span class="service__name"><%= app.service %></span>
+      <span class="service__dest"><%= app.destination %></span>
+    </div>
+
+    <div class="service__summary">
+      <% Array(local_assigns[:summary]).each do |label, status| %>
+        <span class="summary-stat"><span class="dot" data-status="<%= status %>" aria-hidden="true"></span><%= label %></span>
+      <% end %>
+      <%= render "components/button", label: "Open", variant: "ghost", size: "sm",
+            href: app_path(app.service), icon: capture { render "components/icon", name: "external", size: 14 } %>
+    </div>
+  </div>
+
+  <% app.roles.each do |role| %>
+    <div class="role">
+      <div class="role__head">
+        <%= render "components/icon", name: "layers", size: 14 %>
+        <span class="role__name"><%= role.name %></span>
+        <span class="role__badge"><%= role.containers.size %> <%= "replica".pluralize(role.containers.size) %></span>
+      </div>
+
+      <div class="crow crow__head" aria-hidden="true">
+        <div class="crow__cell">Status</div>
+        <div class="crow__cell">Container</div>
+        <div class="crow__cell crow__cell--role">Role</div>
+        <div class="crow__cell crow__cell--sha">Version</div>
+        <div class="crow__cell crow__cell--image">Image</div>
+        <div class="crow__cell crow__cell--ports">Ports</div>
+        <div class="crow__cell crow__cell--uptime cell--num">Uptime</div>
+      </div>
+
+      <% role.containers.each do |container| %>
+        <%= render "components/container_row", container: container %>
+      <% end %>
+    </div>
+  <% end %>
+</section>

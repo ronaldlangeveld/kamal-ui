@@ -1,0 +1,11 @@
+<%#
+  Status pill — colored, scannable status label with a leading dot.
+  Locals:
+    status (required) — running|healthy|starting|warning|restarting|
+                        unhealthy|stopped|failed|exited|none|neutral|off …
+    label  (optional) — display text; defaults to humanized status
+%>
+<% label ||= local_assigns[:label] || status.to_s.humanize %>
+<span class="pill" data-status="<%= status %>">
+  <span class="pill__dot" aria-hidden="true"></span><%= label %>
+</span>
