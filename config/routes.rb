@@ -18,6 +18,10 @@ Rails.application.routes.draw do
   resources :domains, only: :index
   get "activity" => "activity#index", as: :activity
 
+  # Dashboard-wide resource chart data (JSON): latest CPU/Memory per running
+  # container. Polled by the resource_chart Stimulus controller.
+  get "resources" => "dashboard#resources", as: :resources
+
   # Lifecycle (mutating, CSRF-protected POSTs)
   post "containers/:container_id/action" => "container_actions#create", as: :container_action
 

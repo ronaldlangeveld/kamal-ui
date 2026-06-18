@@ -766,6 +766,25 @@
 .chart-card__canvas { position: relative; height: 180px; }
 .chart-card__canvas canvas { width: 100% !important; }
 
+/* Dashboard-wide ranked resource bar chart. Taller than the line charts to fit
+   ~15–25 horizontal bars; clamped so a full host doesn't run off the page. */
+.chart-card__canvas--bars {
+  height: clamp(220px, 48vh, 520px);
+}
+.chart-card__canvas--bars canvas { height: 100% !important; }
+.chart-empty {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+/* The controller toggles [hidden]; display:grid would otherwise win over the UA
+   [hidden]{display:none} (class beats attribute), so re-assert it. */
+.chart-empty[hidden] { display: none; }
+
 /* ==========================================================================
    18. Responsive — phones / small tablets (≤ 640px)
    Desktop is dense: a single-row multi-item topbar (which otherwise pins the
@@ -807,6 +826,8 @@
   /* Charts stack to one column; range selector can wrap below the title. */
   .charts { grid-template-columns: 1fr; }
   .chart-card__canvas { height: 160px; }
+  /* Resource bar chart: shorter ceiling on phones, still scrolls within clamp. */
+  .chart-card__canvas--bars { height: clamp(200px, 56vh, 420px); }
 
   /* Log bar controls wrap instead of overflowing on narrow screens. */
   .logs__bar { flex-wrap: wrap; row-gap: var(--space-2); }

@@ -82,4 +82,80 @@ class MetricsTest < ActionDispatch::IntegrationTest
     assert_select ".crow__cell--usage .usage--empty", text: "—"
     assert_select ".crow__cell--usage .usage__cpu", count: 0
   end
+
+  test "resources JSON returns the documented shape for running containers" do
+    sign_in
+    now = Time.current
+    MetricSample.insert_all([
+      { service: "blog", role: "web", container_id: "blog-web-1", short_name: "blog-web-1",
+        cpu_pct: 12.0, mem_bytes: 100_000_000, mem_limit: 1_000_000_000, recorded_at: now },
+      { service: "api", role: "web", container_id: "api-web-1", short_name: "api-web-1",
+        cpu_pct: 80.0, mem_bytes: 500_000_000, mem_limit: 1_000_000_000, recorded_at: now },
+      # Stale (10m old) → must be excluded as "not running".
+      { service: "old", role: "web", container_id: "old-1", short_name: "old-1",
+        cpu_pct: 99.0, mem_bytes: 9, mem_limit: 1_000_000_000, recorded_at: now - 10.minutes }
+    ])
+
+    get resources_path
+    assert_response :success
+
+    body = JSON.parse(response.body)
+    assert_equal %w[containers total truncated].sort, body.keys.sort
+    assert_equal 2, body["total"]
+    assert_equal false, body["truncated"]
+
+    ids = body["containers"].map { |c| c["id"] }
+    assert_equal %w[api-web-1 blog-web-1], ids.sort
+    assert_not_includes ids, "old-1"
+
+    api = body["containers"].find { |c| c["id"] == "api-web-1" }
+    assert_equal %w[id label service cpu mem].sort, api.keys.sort
+    assert_equal "api-web-1", api["label"]
+    assert_equal "api", api["service"]
+    assert_equal 80.0, api["cpu"]
+    assert_equal 500_000_000, api["mem"]
+  end
+
+  test "resources JSON caps at 25 and flags truncated" do
+    sign_in
+    now = Time.current
+    rows = (1..30).map do |i|
+      { service: "blog", role: "web", container_id: "c#{i}", short_name: "c#{i}",
+        cpu_pct: i.to_f, mem_bytes: i * 1_000, mem_limit: 1_000_000, recorded_at: now }
+    end
+    MetricSample.insert_all(rows)
+
+    get resources_path
+    assert_response :success
+
+    body = JSON.parse(response.body)
+    assert_equal 30, body["total"]
+    assert_equal 25, body["containers"].size
+    assert_equal true, body["truncated"]
+  end
+
+  test "resources endpoint requires authentication" do
+    get resources_path
+    assert_redirected_to new_session_path
+  end
+
+  test "dashboard renders the Resource usage section outside the dashboard frame" do
+    sign_in
+    get root_path
+    assert_response :success
+
+    # The resource-chart controller is mounted with the resources URL + the
+    # CPU/Memory toggle and canvas.
+    assert_select "[data-controller=resource-chart][data-resource-chart-url-value=?]", resources_path
+    assert_select "canvas[data-resource-chart-target=canvas]"
+    assert_select "button[data-resource-chart-metric-param=cpu]"
+    assert_select "button[data-resource-chart-metric-param=mem]"
+
+    # It must sit OUTSIDE the #dashboard auto-refresh frame (before it opens), so
+    # the 5s frame reload never tears the chart down.
+    frame_open  = response.body.index('<turbo-frame id="dashboard"')
+    chart_at    = response.body.index('data-controller="resource-chart"')
+    assert frame_open && chart_at
+    assert chart_at < frame_open, "resource chart must render before the dashboard frame opens"
+  end
 end

@@ -24,6 +24,36 @@
   </div>
 </div>
 
+<%# ---- Resource usage (dashboard-wide, all running containers) ----
+    OUTSIDE the #dashboard auto-refresh frame so it isn't torn down/redrawn by
+    the 5s frame reload. The resource_chart controller fetches /resources, sorts
+    + colors client-side, and polls on its own 30s cadence (matching collection). %>
+<div class="section"
+     data-controller="resource-chart"
+     data-resource-chart-url-value="<%= resources_path %>"
+     data-resource-chart-metric-value="cpu">
+  <div class="section__head">
+    <span class="section__title">Resource usage</span>
+    <div class="range-select" role="group" aria-label="Metric">
+      <% { "cpu" => "CPU", "mem" => "Memory" }.each do |metric, label| %>
+        <button type="button"
+                class="range-select__btn<%= " is-active" if metric == "cpu" %>"
+                data-resource-chart-target="metricBtn"
+                data-action="resource-chart#selectMetric"
+                data-resource-chart-metric-param="<%= metric %>"><%= label %></button>
+      <% end %>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card__canvas chart-card__canvas--bars">
+      <canvas data-resource-chart-target="canvas"></canvas>
+    </div>
+    <div class="chart-empty" data-resource-chart-target="placeholder" hidden>
+      No metrics yet — the collector samples every 30s.
+    </div>
+  </div>
+</div>
+
 <%# target="_top": links inside this auto-refresh frame (Open, Domains, …) must
     navigate the whole page, not the frame — otherwise the response lacks this
     frame and Turbo shows "Content missing" (and Back skips the frame in history).

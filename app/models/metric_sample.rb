@@ -77,6 +77,39 @@ class MetricSample < ApplicationRecord
     end
   end
 
+  # Latest sample per *currently-running* container, for the dashboard-wide
+  # resource chart. "Running" is inferred purely from the data (no Docker call):
+  # a container is considered running if its newest sample was recorded within
+  # `within` seconds of now — i.e. the 30s collector is still sampling it. A
+  # container that stopped (its samples aged out of the window) drops off.
+  #
+  # The inner query first restricts to fresh rows (recorded_at >= now - within),
+  # then window-ranks them per container; rn = 1 is the newest fresh row each.
+  #
+  # @param within [Integer] freshness window in seconds (default 90 = ~3 ticks)
+  # @return [Array<Hash>] one hash per running container:
+  #   { container_id:, short_name:, service:, role:, cpu_pct:, mem_bytes:, mem_limit: }
+  def self.latest_running(within: 90)
+    cutoff = within.to_i.seconds.ago
+
+    fresh = where(recorded_at: cutoff..).select(
+      "container_id, short_name, service, role, cpu_pct, mem_bytes, mem_limit",
+      "ROW_NUMBER() OVER (PARTITION BY container_id ORDER BY recorded_at DESC, id DESC) AS rn"
+    )
+
+    from(fresh.arel.as(table_name)).where(rn: 1).map do |row|
+      {
+        container_id: row.container_id,
+        short_name: row.short_name,
+        service: row.service,
+        role: row.role,
+        cpu_pct: row.cpu_pct,
+        mem_bytes: row.mem_bytes,
+        mem_limit: row.mem_limit
+      }
+    end
+  end
+
   # Retention: drop samples older than the cutoff. Returns rows deleted.
   def self.prune!(older_than:)
     where(recorded_at: ...older_than).delete_all

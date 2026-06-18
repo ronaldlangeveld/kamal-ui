@@ -64,6 +64,37 @@ class MetricSampleTest < ActiveSupport::TestCase
     assert_equal 10.0, series.first[:cpu]
   end
 
+  test "latest_running returns one recent row per still-running container" do
+    now = Time.current
+    # Two running containers (fresh ticks), each with an older row too.
+    sample(container_id: "b1", service: "blog", role: "web", short_name: "blog-web-1",
+           cpu_pct: 10.0, mem_bytes: 100, mem_limit: 1000, recorded_at: now - 60)
+    sample(container_id: "b1", service: "blog", role: "web", short_name: "blog-web-1",
+           cpu_pct: 33.0, mem_bytes: 300, mem_limit: 1000, recorded_at: now - 10)
+    sample(container_id: "a1", service: "api", role: "web", short_name: "api-web-1",
+           cpu_pct: 50.0, mem_bytes: 500, mem_limit: 2000, recorded_at: now - 5)
+    # A container whose newest sample aged out of the window → excluded ("stopped").
+    sample(container_id: "old1", service: "blog", role: "web", short_name: "blog-web-old",
+           cpu_pct: 99.0, mem_bytes: 999, mem_limit: 1000, recorded_at: now - 5.minutes)
+
+    rows = MetricSample.latest_running(within: 90)
+
+    assert_equal %w[a1 b1], rows.map { |r| r[:container_id] }.sort
+    b1 = rows.find { |r| r[:container_id] == "b1" }
+    # Newest fresh row only, with the full label/metric shape.
+    assert_equal(
+      { container_id: "b1", short_name: "blog-web-1", service: "blog", role: "web",
+        cpu_pct: 33.0, mem_bytes: 300, mem_limit: 1000 },
+      b1
+    )
+  end
+
+  test "latest_running excludes everything when all samples are stale" do
+    sample(container_id: "z1", cpu_pct: 5.0, mem_bytes: 100, mem_limit: 1000,
+           recorded_at: 10.minutes.ago)
+    assert_empty MetricSample.latest_running(within: 90)
+  end
+
   test "prune! deletes only rows older than the cutoff" do
     old = sample(container_id: "b1", recorded_at: 40.days.ago, cpu_pct: 1.0, mem_bytes: 1, mem_limit: 1000)
     new = sample(container_id: "b1", recorded_at: 1.day.ago,  cpu_pct: 2.0, mem_bytes: 2, mem_limit: 1000)
