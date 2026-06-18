@@ -14,7 +14,7 @@ class ProxyRoutesController < ApplicationController
     domain  = docker.domains.find { |d| d.service == service }
     return reject("Unknown route #{service}.") unless domain
 
-    unless Topology.orphaned_route?(domain, docker.container_names)
+    unless Topology.orphaned_route?(domain, docker.container_services)
       return reject("Route #{service} is still backed by containers and cannot be removed.")
     end
 

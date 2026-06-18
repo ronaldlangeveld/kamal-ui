@@ -43,19 +43,23 @@ module Topology
     end
   end
 
-  # A route is ORPHANED when no container (any status — running OR exited) has a
-  # short_name starting with "<service>-". Kamal names containers
-  # "<service-prefix>-<sha>" and the route's `service` IS that prefix, so a
-  # prefix match is robust. When uncertain we err toward "not orphaned" (= not
-  # removable), the safe direction. `container_names` is every container's
-  # short_name (incl. exited); see DockerClient#container_names.
-  def orphaned_route?(domain, container_names)
-    # A route we can't name can't be targeted for removal — never "orphaned",
-    # so the UI never tries to build a remove path for it.
+  # A route is ORPHANED when no live container carries its EXACT `service`. Kamal
+  # labels every container with its `service` (that's how apps are grouped), and a
+  # kamal-proxy route's `service` is that same label — so we test membership
+  # against the exact set of services that have containers, not a name prefix.
+  #
+  # The old prefix match ("<service>-") wrongly counted sibling services as
+  # backing: an orphaned "manyrankapp" route looked backed whenever any
+  # "manyrankapp-staging-…" container existed, so it could never be removed.
+  #
+  # When uncertain we err toward "not orphaned" (= not removable), the safe
+  # direction: a route with no service can't be targeted for removal at all.
+  # `live_services` is every container's `service` (incl. exited); see
+  # DockerClient#container_services.
+  def orphaned_route?(domain, live_services)
     return false if domain.service.blank?
 
-    prefix = "#{domain.service}-"
-    Array(container_names).none? { |name| name.to_s.start_with?(prefix) }
+    Array(live_services).none? { |service| service == domain.service }
   end
 
   # Compact, humanized duration: "20d", "4d 6h", "3h 12m", "2m", "15s".

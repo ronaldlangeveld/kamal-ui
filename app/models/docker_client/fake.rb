@@ -75,7 +75,8 @@ class DockerClient
       true
     end
 
-    def container_names = @store.containers.values.map(&:short_name)
+    def container_services = @store.containers.values.map(&:service)
+    def container_names    = @store.containers.values.map(&:short_name)
 
     def healthy? = true
 

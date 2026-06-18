@@ -27,6 +27,7 @@ class DockerClientLocalTest < ActiveSupport::TestCase
     end
 
     assert_equal [ "blog-web-abc1234" ], c.container_names
+    assert_equal %w[blog], c.container_services
     assert_equal %w[blog], c.apps.map(&:service)
   end
 
