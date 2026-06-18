@@ -30,15 +30,15 @@
         <% @domains.each do |d| %>
           <% orphaned = @orphaned[d.service] %>
           <tr>
-            <td>
+            <td class="dom__host-cell">
               <span class="row" style="gap: 6px">
                 <%= render "components/icon", name: "globe", size: 14 %>
-                <span class="mono"><%= d.host %></span>
+                <span class="mono truncate dom__host" title="<%= d.host %>"><%= d.host %></span>
               </span>
             </td>
-            <td><%= d.service %></td>
-            <td class="cell--mono"><%= d.path_prefix %></td>
-            <td class="cell--mono"><%= d.target %></td>
+            <td><span class="truncate dom__cell" title="<%= d.service %>"><%= d.service %></span></td>
+            <td class="cell--mono"><span class="truncate dom__cell" title="<%= d.path_prefix %>"><%= d.path_prefix %></span></td>
+            <td class="cell--mono"><span class="truncate dom__cell" title="<%= d.target %>"><%= d.target %></span></td>
             <td>
               <% case d.tls %>
               <% when "letsencrypt" %>
@@ -70,6 +70,6 @@
     </table>
   </div>
 <% else %>
-  <%= render "components/empty", title: "No domains",
+  <%= render "components/empty", title: "No domains yet", icon: "globe",
         desc: "No kamal-proxy state found. The kamal-proxy-config volume may be absent or empty." %>
 <% end %>

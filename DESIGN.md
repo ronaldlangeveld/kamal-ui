@@ -1,8 +1,10 @@
 # kamal·ui — Design System
 
-An ultra-clean, minimalist visual system for monitoring & controlling
-Kamal-deployed apps. Pure vanilla CSS (custom properties, grid/flex, `:has`,
-container queries), system font stack, **no build step** — Propshaft + importmap
+A warm, friendly, large-and-beautiful visual system for monitoring & controlling
+Kamal-deployed apps — Basecamp-style comfort meets a serious ops tool. Cool
+**teal** (the lotus mark) on a warm **ivory** canvas, with a warm-charcoal dark
+theme. Pure vanilla CSS (custom properties, grid/flex, `:has`, container
+queries), rounded system-font stack, **no build step** — Propshaft + importmap
 only. Light + dark via `prefers-color-scheme`.
 
 ---
@@ -43,9 +45,13 @@ resolving `@import` of logical paths and keeps things build-free.
 
 Edit `tokens.css` only — everything downstream consumes these variables.
 
-**Neutral ramp** `--gray-0 … --gray-950` (near-monochrome).
-**Accent (one color)** `--accent-50/100/300/500/600/700` — a calm blue.
-**Semantic hues** green / amber / red, each `50/500/600/700`.
+**Warm neutral ramp** `--warm-0 … --warm-950` (ivory → warm charcoal) plus
+`--dark-*` charcoals for the dark theme.
+**Accent (the teal lotus)** `--teal-50 … --teal-800`; signature is `--teal-500`
+(`#12a0a7`), hover `--teal-600`, soft tint `--teal-50` for badges/backgrounds.
+`--accent-300` aliases the lighter seafoam for log-info / focus tints.
+**Semantic hues** green / amber / red, each `50/500/600/700` — warmed so they
+sit intentionally beside the teal rather than reading as default bootstrap.
 
 **Semantic role tokens** (what components actually use — re-mapped in dark mode):
 
@@ -189,8 +195,13 @@ objects with live ones that respond to the contracts above to go real.
 
 ## 7. Principles
 
-- One accent + semantic status colors; everything else near-monochrome.
-- 1px borders, soft radii, **no heavy shadows**; whitespace does the work.
+- Warm ivory canvas, crisp white cards floating on it; one cool teal accent used
+  with restraint (active nav, key actions, chart lines, links, focus rings).
+- Semantic status colors stay instantly readable; everything else is warm-neutral.
+- 1px warm borders, large soft radii (cards 16px, pill controls), soft *warm*
+  shadows; generous whitespace and big, confident headings do the work.
 - Status-first, scannable rows; tabular numerals for every metric.
 - Small, reusable class set over a sprawling utility framework.
 - Markup is Turbo-friendly (stable ids on logs/toasts for Streams).
+- Responsive is first-class: a `≤640px` layer + a `.crow` container query keep
+  every screen beautiful on phones as well as desktop.

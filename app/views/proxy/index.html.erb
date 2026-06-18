@@ -56,11 +56,11 @@
         </table>
       </div>
     <% else %>
-      <%= render "components/empty", title: "No requests logged yet.",
+      <%= render "components/empty", title: "No requests logged yet", icon: "activity",
             desc: "kamal-proxy hasn't logged any requests in its retained output yet. New traffic will appear here within a few seconds." %>
     <% end %>
   </turbo-frame>
 <% else %>
-  <%= render "components/empty", title: "kamal-proxy not found",
+  <%= render "components/empty", title: "kamal-proxy not found", icon: "globe",
         desc: "No kamal-proxy container is running on this host, so there's no request log to read." %>
 <% end %>

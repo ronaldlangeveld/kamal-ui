@@ -162,16 +162,21 @@ export default class extends Controller {
     })
   }
 
-  // Stable per-service hue from a simple string hash. Fixed S/L tuned to read on
-  // both light and dark themes, so containers of one app share a color.
+  // Stable per-service color from a simple string hash, kept inside the lotus
+  // palette's cool band (mint → teal → deep teal-blue) so every bar harmonizes
+  // with the accent instead of clashing. Each service still gets its own stable
+  // hue/shade so containers of one app share a color and apps stay distinct.
   serviceColor(service) {
     const str = String(service || "")
     let hash = 0
     for (let i = 0; i < str.length; i++) {
       hash = (hash * 31 + str.charCodeAt(i)) | 0
     }
-    const hue = ((hash % 360) + 360) % 360
-    return `hsl(${hue}, 58%, 52%)`
+    const h = ((hash % 1000) + 1000) % 1000
+    const hue = 150 + (h % 60)             // 150–210°: green-teal → teal → teal-blue
+    const sat = 46 + ((h >> 3) % 22)       // 46–68%
+    const light = 40 + ((h >> 6) % 14)     // 40–54%
+    return `hsl(${hue}, ${sat}%, ${light}%)`
   }
 
   truncate(text, max) {

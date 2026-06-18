@@ -23,10 +23,15 @@ class ContainerActionJob < ApplicationJob
 
   private
 
-  # "stop" → "Stopped", "remove" → "Removed", "restart" → "Restarted".
+  # Past-tense label for the audit detail. The actions are a fixed set, so map
+  # them explicitly (the old heuristic produced "Stoped").
+  PAST_TENSE = {
+    "start" => "Started", "stop" => "Stopped",
+    "restart" => "Restarted", "remove" => "Removed"
+  }.freeze
+
   def past_tense(action)
-    base = action.to_s
-    base.end_with?("e") ? "#{base.capitalize}d" : "#{base.capitalize}ed"
+    PAST_TENSE.fetch(action.to_s) { action.to_s.capitalize }
   end
 
   def broadcast(log)
