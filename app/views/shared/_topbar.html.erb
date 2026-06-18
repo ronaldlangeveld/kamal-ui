@@ -1,12 +1,10 @@
 <%#
   Top bar — the only persistent chrome. Slim, quiet, sticky.
   Locals (all optional, default to demo values):
-    current_nav   — :dashboard | :domains | :activity  (highlights nav item)
-    destination   — string shown in the env/destination selector
-    connected     — boolean for the connection-status dot
+    current_nav — :dashboard | :domains | :activity  (highlights nav item)
+    connected   — boolean for the connection-status dot
 %>
 <% current_nav ||= local_assigns[:current_nav] || :dashboard %>
-<% destination  ||= local_assigns[:destination] || "production" %>
 <% connected = local_assigns.fetch(:connected, true) %>
 
 <header class="topbar">
@@ -15,14 +13,6 @@
   </a>
 
   <span class="divider" aria-hidden="true"></span>
-
-  <button type="button" class="select-chip" aria-haspopup="listbox" title="Switch destination">
-    <span class="dot" data-status="running" aria-hidden="true"></span>
-    <%= destination %>
-    <svg class="select-chip__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-  </button>
 
   <nav class="topbar__nav" aria-label="Primary">
     <a class="nav-item" href="<%= root_path %>"    <%= 'aria-current=page'.html_safe if current_nav == :dashboard %>>Dashboard</a>

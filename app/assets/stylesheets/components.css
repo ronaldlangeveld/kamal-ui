@@ -629,16 +629,6 @@
    ========================================================================== */
 .conn { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--text-muted); }
 
-.select-chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 28px; padding: 0 var(--space-2) 0 var(--space-3);
-  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
-  background: var(--surface); color: var(--text);
-  font-size: var(--text-sm); font-weight: var(--weight-medium);
-}
-.select-chip:hover { background: var(--surface-hover); }
-.select-chip__caret { color: var(--text-faint); }
-
 .avatar {
   width: 28px; height: 28px; border-radius: var(--radius-pill);
   display: grid; place-items: center;
@@ -796,9 +786,8 @@
     row-gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
   }
-  /* Drop non-functional/low-value chrome to make room. */
+  /* Drop low-value chrome to make room. */
   .topbar .divider,
-  .topbar .select-chip,
   .topbar .conn { display: none; }
   .topbar__nav {
     order: 4;            /* wrap below the brand/account row */
