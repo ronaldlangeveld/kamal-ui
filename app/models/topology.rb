@@ -3,6 +3,11 @@
 # Read-model value objects hydrated from Docker. Namespaced to avoid clashing
 # with the `kamal` gem's top-level `Kamal` constant.
 module Topology
+  # kamal-proxy renames drained containers "<name>_replaced_<hex>" — internal
+  # leftovers, never real replicas. Filtered out everywhere (build_apps,
+  # Container#replaced?, orphaned_route?).
+  REPLACED_MARKER = "_replaced_"
+
   module_function
 
   # Group raw containers into apps → roles → current replicas.
@@ -43,19 +48,29 @@ module Topology
     end
   end
 
-  # A route is ORPHANED when no container (any status — running OR exited) has a
-  # short_name starting with "<service>-". Kamal names containers
-  # "<service-prefix>-<sha>" and the route's `service` IS that prefix, so a
-  # prefix match is robust. When uncertain we err toward "not orphaned" (= not
-  # removable), the safe direction. `container_names` is every container's
-  # short_name (incl. exited); see DockerClient#container_names.
+  # A route is ORPHANED when no REAL container (any status — running OR exited)
+  # has a short_name starting with "<service>-". Kamal names containers
+  # "<service>-<role>[-<dest>]-<sha>" and the route's `service` IS that prefix
+  # ("wp-web", "mary-ghost-web-mary"), so a prefix match is robust.
+  #
+  # kamal-proxy's drained "<name>_replaced_<hex>" leftovers DON'T count as
+  # backing (Container#replaced?; build_apps drops them too). Otherwise a route
+  # whose app is gone but whose drained leftovers linger — e.g. "wp-web" backed
+  # only by "wp-web-<sha>_replaced_<hex>" — looks backed and can never be removed.
+  #
+  # When uncertain we err toward "not orphaned" (= not removable), the safe
+  # direction. `container_names` is every container's short_name (incl. exited);
+  # see DockerClient#container_names.
   def orphaned_route?(domain, container_names)
     # A route we can't name can't be targeted for removal — never "orphaned",
     # so the UI never tries to build a remove path for it.
     return false if domain.service.blank?
 
     prefix = "#{domain.service}-"
-    Array(container_names).none? { |name| name.to_s.start_with?(prefix) }
+    Array(container_names).none? do |name|
+      name = name.to_s
+      name.start_with?(prefix) && !name.include?(REPLACED_MARKER)
+    end
   end
 
   # Compact, humanized duration: "20d", "4d 6h", "3h 12m", "2m", "15s".

@@ -49,9 +49,10 @@ module Topology
     end
 
     # kamal-proxy renames drained containers "<name>_replaced_<hex>". These are
-    # internal leftovers, never real replicas — we filter them out everywhere.
+    # internal leftovers, never real replicas — we filter them out everywhere
+    # (Topology::REPLACED_MARKER is the shared definition of the marker).
     def replaced?
-      short_name.to_s.include?("_replaced_")
+      short_name.to_s.include?(Topology::REPLACED_MARKER)
     end
   end
 end

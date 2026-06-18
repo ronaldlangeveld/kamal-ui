@@ -110,6 +110,32 @@ class TopologyTest < ActiveSupport::TestCase
     assert_not Topology.orphaned_route?(domain, %w[blog-web-x])
   end
 
+  test "orphaned_route?: drained _replaced_ leftovers do NOT back a route" do
+    # The real bug: an app is gone, but kamal-proxy's drained
+    # "<name>_replaced_<hex>" leftovers linger and made the route look backed —
+    # so its orphaned route could never be removed.
+    domain = Topology::Domain.new(host: "gone.example.com", service: "blog-web")
+    leftovers = %w[
+      blog-web-0b96ab4fe2_replaced_95e0fe20e7
+      blog-web-0b96ab4fe2_replaced_826a75cb6b
+      blog-db
+    ]
+    assert Topology.orphaned_route?(domain, leftovers),
+      "a route backed only by drained _replaced_ leftovers is orphaned"
+  end
+
+  test "orphaned_route?: a real container alongside _replaced_ leftovers backs it" do
+    # A destination-style route service "<service>-<role>-<dest>" with a live
+    # replica plus a drained leftover — still backed.
+    domain = Topology::Domain.new(host: "eu.example.com", service: "shop-web-eu")
+    names = %w[
+      shop-web-eu-6c60cec5eb
+      shop-web-eu-6c60cec5eb_replaced_39050b1837
+    ]
+    assert_not Topology.orphaned_route?(domain, names),
+      "a real (non-replaced) container still backs the route"
+  end
+
   test "ignores accessory and proxy containers" do
     containers = [
       container("blog-web-1", status: "running"),
