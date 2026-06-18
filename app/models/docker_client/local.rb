@@ -94,13 +94,7 @@ class DockerClient
       true
     end
 
-    # Every container's `service` label (incl. exited) — the signal for orphaned
-    # routes (a route is orphaned when no container carries its exact service).
-    def container_services
-      mapper.containers.map(&:service)
-    end
-
-    # Every container short_name (incl. exited) — the full container inventory.
+    # Every container short_name (incl. exited) — used to compute orphaned routes.
     def container_names
       mapper.containers.map(&:short_name)
     end

@@ -78,41 +78,36 @@ class TopologyTest < ActiveSupport::TestCase
     assert_equal "",                          repo.(nil)
   end
 
-  test "orphaned_route?: a route whose service has a container is NOT orphaned" do
-    domain = Topology::Domain.new(host: "blog.acme.com", service: "blog")
-    assert_not Topology.orphaned_route?(domain, %w[blog worker]),
-      "a container carrying the route's exact service backs the route"
+  test "orphaned_route?: a route with a matching container is NOT orphaned" do
+    domain = Topology::Domain.new(host: "blog.acme.com", service: "blog-web")
+    names  = %w[blog-web-a1b2c3d worker-web-1]
+    assert_not Topology.orphaned_route?(domain, names),
+      "a container whose name prefixes the service backs the route"
   end
 
-  test "orphaned_route?: a service present (any status) backs the route" do
-    domain = Topology::Domain.new(host: "blog.acme.com", service: "blog")
-    # container_services lists every container's service, incl. exited ones — so
-    # the mere presence of the label, regardless of status, means not orphaned.
-    assert_not Topology.orphaned_route?(domain, %w[blog])
+  test "orphaned_route?: matches exited containers too (any status)" do
+    domain = Topology::Domain.new(host: "blog.acme.com", service: "blog-web")
+    # An exited container still counts — its mere presence means not orphaned.
+    assert_not Topology.orphaned_route?(domain, %w[blog-web-deadbeef])
   end
 
   test "orphaned_route?: a blank-service route is never orphaned (not removable)" do
     domain = Topology::Domain.new(host: "x.example.com", service: nil)
-    assert_not Topology.orphaned_route?(domain, %w[blog])
+    assert_not Topology.orphaned_route?(domain, %w[blog-web-1])
     assert_not Topology.orphaned_route?(domain, [])
   end
 
-  test "orphaned_route?: a route whose service has no container IS orphaned" do
+  test "orphaned_route?: a route with no backing container IS orphaned" do
     domain = Topology::Domain.new(host: "pixelglass.app", service: "pixelglass-web")
-    assert Topology.orphaned_route?(domain, %w[blog api])
+    names  = %w[blog-web-a1b2c3d api-web-f9e8d7c]
+    assert Topology.orphaned_route?(domain, names)
   end
 
-  test "orphaned_route?: a live sibling service does NOT mask an orphaned route" do
-    # Regression: "manyrankapp" is orphaned, but a still-deployed
-    # "manyrankapp-staging" used to keep it from being removable because their
-    # container names share the "manyrankapp-" prefix. Exact-label matching fixes
-    # that — the orphaned route is removable, the live sibling stays backed.
-    orphaned = Topology::Domain.new(host: "manyrankapp.com", service: "manyrankapp")
-    assert Topology.orphaned_route?(orphaned, %w[manyrankapp-staging api]),
-      "a live sibling service must not mask an orphaned route"
-
-    staging = Topology::Domain.new(host: "staging.manyrankapp.com", service: "manyrankapp-staging")
-    assert_not Topology.orphaned_route?(staging, %w[manyrankapp-staging api])
+  test "orphaned_route?: prefix is exact (service- boundary), not substring" do
+    domain = Topology::Domain.new(host: "x", service: "blog")
+    # "myblog-web-x" must NOT be treated as backing "blog".
+    assert Topology.orphaned_route?(domain, %w[myblog-web-x notblog-1])
+    assert_not Topology.orphaned_route?(domain, %w[blog-web-x])
   end
 
   test "ignores accessory and proxy containers" do

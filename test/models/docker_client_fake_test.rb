@@ -4,7 +4,7 @@ require "test_helper"
 
 # Covers the destructive mutations on the Fake backend: container removal and
 # orphaned-route removal both mutate the in-memory store so the UI/tests observe
-# the change, plus container_services for orphan detection.
+# the change, plus container_names for orphan detection.
 class DockerClientFakeTest < ActiveSupport::TestCase
   setup { @docker = DockerClient::Fake.new }
 
@@ -38,28 +38,18 @@ class DockerClientFakeTest < ActiveSupport::TestCase
   test "the pixelglass-web route is orphaned (no backing container)" do
     domain = @docker.domains.find { |d| d.service == "pixelglass-web" }
     assert domain, "orphaned-route fixture present"
-    assert Topology.orphaned_route?(domain, @docker.container_services)
+    assert Topology.orphaned_route?(domain, @docker.container_names)
   end
 
   test "the blog route is NOT orphaned (containers back it)" do
     domain = @docker.domains.find { |d| d.service == "blog" }
-    assert_not Topology.orphaned_route?(domain, @docker.container_services)
+    assert_not Topology.orphaned_route?(domain, @docker.container_names)
   end
 
   test "container_names includes exited/retained containers" do
     names = @docker.container_names
     assert_includes names, "blog-web-0ld9c0d", "retained (exited) container listed"
     assert_includes names, "worker-web-77a1f02", "down service's containers listed"
-  end
-
-  test "container_services lists the service label of every container" do
-    services = @docker.container_services
-    # The down "worker" service still has containers, so it must appear — that's
-    # what keeps a still-deployed-but-stopped service's route from looking orphaned.
-    assert_includes services, "worker"
-    assert_includes services, "blog"
-    # No container backs pixelglass-web, so its label is absent (route is orphaned).
-    assert_not_includes services, "pixelglass-web"
   end
 
   test "stats returns numeric cpu/mem for a running container" do

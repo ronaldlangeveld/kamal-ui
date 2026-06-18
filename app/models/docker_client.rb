@@ -63,14 +63,8 @@ class DockerClient
   # inside the kamal-proxy container via the Docker exec API.
   def remove_route!(_service) = raise NotImplementedError
 
-  # @return [Array<String>] the `service` label of every container (any status,
-  # incl. exited). Used to detect orphaned routes: a route is orphaned when no
-  # container carries its exact service. Matching the label (not a name prefix)
-  # keeps sibling services like "app" and "app-staging" distinct.
-  def container_services = raise NotImplementedError
-
-  # @return [Array<String>] short_name of every container (any status, incl.
-  # exited) — the full container inventory.
+  # @return [Array<String>] short_name of every container (any status), used to
+  # detect orphaned routes (a route is orphaned when no container backs it).
   def container_names = raise NotImplementedError
 
   # @return [Boolean] backend reachable? (used by health checks)
