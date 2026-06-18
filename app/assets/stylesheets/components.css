@@ -701,6 +701,52 @@
 .row--retained td { color: var(--text-muted); }
 .row--retained .mono { color: var(--text-muted); }
 
+/* --- Resources charts (app detail) ------------------------------------- */
+/* Segmented time-range selector. */
+.range-select { display: inline-flex; gap: 2px; }
+.range-select__btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-subtle);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.range-select__btn:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.range-select__btn:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.range-select__btn + .range-select__btn { border-left: 0; }
+.range-select__btn:hover { color: var(--text); background: var(--bg-inset); }
+.range-select__btn.is-active {
+  color: var(--accent-fg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Two side-by-side chart cards (CPU + Memory). */
+.charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.chart-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  padding: var(--space-3) var(--space-3) var(--space-2);
+}
+.chart-card__label {
+  font-size: var(--text-2xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-subtle);
+  margin-bottom: var(--space-2);
+}
+.chart-card__canvas { position: relative; height: 180px; }
+.chart-card__canvas canvas { width: 100% !important; }
+
 /* ==========================================================================
    18. Responsive — phones / small tablets (≤ 640px)
    Desktop is dense: a single-row multi-item topbar (which otherwise pins the
@@ -739,4 +785,8 @@
   /* Service header wraps: title on top, summary + Open on their own line. */
   .service__head { flex-wrap: wrap; }
   .service__summary { margin-left: 0; width: 100%; }
+
+  /* Charts stack to one column; range selector can wrap below the title. */
+  .charts { grid-template-columns: 1fr; }
+  .chart-card__canvas { height: 160px; }
 }

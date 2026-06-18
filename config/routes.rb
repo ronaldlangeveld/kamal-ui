@@ -9,6 +9,8 @@ Rails.application.routes.draw do
   resources :apps, only: :show, param: :id do
     member do
       get :logs
+      # Per-service CPU/Memory time series (JSON) for the charts.
+      get :metrics
       # Bulk-remove a role's retained (non-running) containers. CSRF-protected.
       post :prune
     end

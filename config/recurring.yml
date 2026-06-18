@@ -9,7 +9,24 @@
 #     priority: 2
 #     schedule: at 5am every day
 
+# Sample per-container CPU/memory into metric_samples every 30s (and prune
+# beyond the 30-day retention window). The Usage column reads the latest sample;
+# the app-detail charts aggregate these per service over time.
+#
+# Dev relies on the `kamal_ui:demo_metrics` rake task to backfill demo data so
+# charts render immediately without waiting; the job is also runnable by hand via
+# `MetricsCollectionJob.perform_now`.
+shared: &shared
+  collect_metrics:
+    class: MetricsCollectionJob
+    queue: default
+    schedule: every 30 seconds
+
+development:
+  <<: *shared
+
 production:
+  <<: *shared
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

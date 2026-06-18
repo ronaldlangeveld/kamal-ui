@@ -26,6 +26,12 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "dashboard shows current state: retained collapsed, down service surfaced" do
     sign_in
+    # The Usage column now reads the latest persisted sample (not a live Docker
+    # call), so seed one for a running container.
+    MetricSample.insert_all([
+      { service: "blog", role: "web", container_id: "blog-web-1", short_name: "blog-web-1",
+        cpu_pct: 37.0, mem_bytes: 120_000_000, mem_limit: 1_000_000_000, recorded_at: Time.current }
+    ])
     get root_path
     assert_response :success
 

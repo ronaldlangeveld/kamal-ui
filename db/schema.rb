@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_17_033827) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_18_090000) do
   create_table "action_logs", force: :cascade do |t|
     t.string "action", null: false
     t.string "actor", null: false
@@ -20,6 +20,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_17_033827) do
     t.string "target", null: false
     t.datetime "updated_at", null: false
     t.index ["created_at"], name: "index_action_logs_on_created_at"
+  end
+
+  create_table "metric_samples", force: :cascade do |t|
+    t.string "container_id", null: false
+    t.float "cpu_pct"
+    t.bigint "mem_bytes"
+    t.bigint "mem_limit"
+    t.datetime "recorded_at", null: false
+    t.string "role"
+    t.string "service", null: false
+    t.string "short_name"
+    t.index ["container_id", "recorded_at"], name: "index_metric_samples_on_container_id_and_recorded_at"
+    t.index ["recorded_at"], name: "index_metric_samples_on_recorded_at"
+    t.index ["service", "recorded_at"], name: "index_metric_samples_on_service_and_recorded_at"
   end
 
   create_table "users", force: :cascade do |t|

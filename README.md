@@ -56,6 +56,25 @@ Lifecycle buttons (start/stop/restart) on the app detail and proxy enqueue a
 `ContainerActionJob`, mutate the Fake backend's in-memory state, write an
 `ActionLog`, and show a toast — visible on the Activity page.
 
+### Resource metrics
+
+`MetricsCollectionJob` samples each running container's CPU/memory into
+`metric_samples` every 30s (Solid Queue recurring; see `config/recurring.yml`)
+and prunes rows older than 30 days. The dashboard/app-detail **Usage** column
+reads the latest sample (no live Docker call on render), and the app-detail
+**Resources** section charts per-service CPU% and Memory over time (Chart.js,
+vendored locally — no CDN), with a 1h–30d range selector.
+
+To see charts and Usage data immediately in dev without waiting for the job,
+backfill ~6h of synthetic samples for the Fake backend (idempotent):
+
+```bash
+bin/rails kamal_ui:demo_metrics
+```
+
+You can also trigger one real collection by hand with
+`bin/rails runner 'MetricsCollectionJob.perform_now'`.
+
 ## Tests
 
 ```bash

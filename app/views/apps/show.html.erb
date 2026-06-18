@@ -88,6 +88,38 @@
 <% end %>
 </turbo-frame>
 
+<%# ---- Resources (per-service CPU + Memory over time) ----
+    OUTSIDE the app-state frame so it isn't torn down/redrawn every 5s. The chart
+    controller fetches the metrics JSON, redraws on range change, and polls
+    every 30s (matching the collection cadence) to append fresh data. %>
+<div class="section"
+     data-controller="chart"
+     data-chart-url-value="<%= metrics_app_path(@app.service) %>"
+     data-chart-range-value="6h">
+  <div class="section__head">
+    <span class="section__title">Resources</span>
+    <div class="range-select" role="group" aria-label="Time range">
+      <% %w[1h 6h 24h 7d 30d].each do |r| %>
+        <button type="button"
+                class="range-select__btn<%= " is-active" if r == "6h" %>"
+                data-chart-target="range"
+                data-action="chart#selectRange"
+                data-chart-range-param="<%= r %>"><%= r %></button>
+      <% end %>
+    </div>
+  </div>
+  <div class="charts">
+    <div class="chart-card">
+      <div class="chart-card__label">CPU %</div>
+      <div class="chart-card__canvas"><canvas data-chart-target="cpu"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card__label">Memory</div>
+      <div class="chart-card__canvas"><canvas data-chart-target="mem"></canvas></div>
+    </div>
+  </div>
+</div>
+
 <%# ---- Inspect (env) ---- %>
 <div class="section">
   <div class="section__head"><span class="section__title">Inspect · Environment</span></div>
