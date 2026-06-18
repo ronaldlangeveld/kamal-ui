@@ -151,11 +151,15 @@ class MetricsTest < ActionDispatch::IntegrationTest
     assert_select "button[data-resource-chart-metric-param=cpu]"
     assert_select "button[data-resource-chart-metric-param=mem]"
 
-    # It must sit OUTSIDE the #dashboard auto-refresh frame (before it opens), so
-    # the 5s frame reload never tears the chart down.
+    # It must sit OUTSIDE the #dashboard auto-refresh frame, so the 5s frame
+    # reload never tears the chart down. The chart now lives below the frame
+    # (after it closes) — analysis, not the at-a-glance headline — so assert the
+    # real invariant: the chart is not nested between the frame's open and close.
     frame_open  = response.body.index('<turbo-frame id="dashboard"')
+    frame_close = response.body.index("</turbo-frame>", frame_open)
     chart_at    = response.body.index('data-controller="resource-chart"')
-    assert frame_open && chart_at
-    assert chart_at < frame_open, "resource chart must render before the dashboard frame opens"
+    assert frame_open && frame_close && chart_at
+    nested = chart_at > frame_open && chart_at < frame_close
+    assert_not nested, "resource chart must render outside the dashboard auto-refresh frame"
   end
 end

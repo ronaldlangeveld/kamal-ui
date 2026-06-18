@@ -1,0 +1,36 @@
+<%#
+  Summary strip — a calm, horizontal band of "the numbers that matter", shown
+  right under a page head so a screen groks in one glance. Lighter than the 4-up
+  stat grid: small caption, one confident value, optional trailing note.
+
+  DATA CONTRACT
+    items (required) — Array of Hashes, each:
+      :label  (required) — small uppercase-ish caption
+      :value  (required) — the figure / text (already formatted)
+      :unit   (optional) — small trailing unit beside the value
+      :note   (optional) — faint sub-note under the value
+      :status (optional) — data-status tone; tints a leading dot + the value
+      :href   (optional) — makes the whole cell a link
+
+  Optional locals:
+    aria_label (optional) — group label for the <section> (default "Summary")
+%>
+<% items = Array(local_assigns[:items]).compact %>
+<% if items.any? %>
+  <section class="summary" aria-label="<%= local_assigns[:aria_label] || "Summary" %>">
+    <% items.each do |item| %>
+      <% tag = item[:href] ? "a" : "div" %>
+      <%= content_tag tag, class: "summary__cell#{' summary__cell--link' if item[:href]}",
+            href: item[:href], data: (item[:status] ? { status: item[:status] } : {}) do %>
+        <span class="summary__label">
+          <% if item[:status] %><span class="dot" data-status="<%= item[:status] %>" aria-hidden="true"></span><% end %>
+          <%= item[:label] %>
+        </span>
+        <span class="summary__value">
+          <%= item[:value] %><% if item[:unit] %><span class="summary__unit"><%= item[:unit] %></span><% end %>
+        </span>
+        <% if item[:note] %><span class="summary__note"><%= item[:note] %></span><% end %>
+      <% end %>
+    <% end %>
+  </section>
+<% end %>

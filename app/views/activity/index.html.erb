@@ -3,36 +3,51 @@
 <div class="page-head">
   <div class="row-between wrap">
     <div>
+      <div class="page-head__eyebrow">Audit trail</div>
       <h1>Activity</h1>
-      <p class="page-head__desc">Lifecycle actions across all services</p>
+      <p class="page-head__desc">Lifecycle actions across all services, newest first</p>
     </div>
   </div>
 </div>
 
-<div class="card">
-  <% if @events.any? %>
-    <ul class="feed">
-      <% @events.each do |e| %>
-        <li class="feed__item">
-          <span class="feed__icon" data-status="<%= e.status_tone %>">
-            <%= render "components/icon", name: e.icon_name, size: 15 %>
-          </span>
-          <div class="feed__body">
-            <div class="feed__line">
-              <span class="avatar" style="width:20px;height:20px;font-size:10px"><%= e.actor.first(2).upcase %></span>
-              <span class="feed__actor"><%= e.actor %></span>
-              <span class="feed__action"><%= e.action %></span>
-              <span class="mono feed__target"><%= e.target %></span>
-              <%= render "components/pill", status: e.status_tone, label: e.result %>
-            </div>
-            <% if e.detail.present? %><div class="feed__detail"><%= e.detail %></div><% end %>
-          </div>
-          <time class="feed__time tnum" datetime="<%= e.created_at.iso8601 %>"><%= time_ago_in_words(e.created_at) %> ago</time>
-        </li>
-      <% end %>
-    </ul>
-  <% else %>
+<% if @events.any? %>
+  <%# Group the feed by day so the eye gets rhythm and a sense of "when". Each
+      day is its own card under a quiet day header (Today / Yesterday / date). %>
+  <div class="stack" style="gap: var(--space-6)">
+    <% @events.group_by { |e| e.created_at.to_date }.each do |date, events| %>
+      <div class="day-group">
+        <div class="day-group__head">
+          <span class="day-group__label"><%= activity_day_label(events.first.created_at) %></span>
+          <span class="day-group__count"><%= pluralize(events.size, "action") %></span>
+        </div>
+        <div class="card">
+          <ul class="feed">
+            <% events.each do |e| %>
+              <li class="feed__item">
+                <span class="feed__icon" data-status="<%= e.status_tone %>">
+                  <%= render "components/icon", name: e.icon_name, size: 15 %>
+                </span>
+                <div class="feed__body">
+                  <div class="feed__line">
+                    <span class="avatar" style="width:20px;height:20px;font-size:10px"><%= e.actor.first(2).upcase %></span>
+                    <span class="feed__actor"><%= e.actor %></span>
+                    <span class="feed__action"><%= e.action %></span>
+                    <span class="mono feed__target"><%= e.target %></span>
+                    <%= render "components/pill", status: e.status_tone, label: e.result %>
+                  </div>
+                  <% if e.detail.present? %><div class="feed__detail"><%= e.detail %></div><% end %>
+                </div>
+                <time class="feed__time tnum" datetime="<%= e.created_at.iso8601 %>" title="<%= e.created_at.strftime('%b %-d, %Y · %H:%M') %>"><%= time_ago_in_words(e.created_at) %> ago</time>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <div class="card">
     <div class="card__body"><%= render "components/empty", title: "No activity yet", icon: "activity",
           desc: "Lifecycle actions (start/stop/restart) will appear here." %></div>
-  <% end %>
-</div>
+  </div>
+<% end %>

@@ -52,12 +52,23 @@
   padding: var(--space-10) var(--space-6) var(--space-20);
 }
 
-.page-head { margin-bottom: var(--space-8); }
+.page-head { margin-bottom: var(--space-6); }
 .page-head__title { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .page-head__title h1 { font-size: var(--text-3xl); }
 .page-head__desc {
   color: var(--text-muted); margin-top: var(--space-2);
   font-size: var(--text-md); line-height: var(--leading-normal);
+}
+/* A small teal eyebrow above the H1 — gives each page a confident "label". */
+.page-head__eyebrow {
+  font-size: var(--text-xs); font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide); text-transform: uppercase;
+  color: var(--accent-hover); margin-bottom: var(--space-1);
+}
+/* Breadcrumb line above the app-detail H1. */
+.page-head__crumb {
+  display: flex; align-items: center; gap: var(--space-2);
+  font-size: var(--text-xs); color: var(--text-faint); margin-bottom: var(--space-2);
 }
 .section { margin-top: var(--space-10); }
 .section__head {
@@ -68,6 +79,11 @@
   font-size: var(--text-sm); font-weight: var(--weight-bold);
   letter-spacing: 0.01em;
   color: var(--text);
+}
+/* A quiet sub-label that can sit beside a section title (its own line). */
+.section__sub {
+  display: block; font-size: var(--text-xs); color: var(--text-subtle);
+  font-weight: var(--weight-normal); letter-spacing: 0; margin-top: 2px;
 }
 
 /* ==========================================================================
@@ -741,6 +757,11 @@
 .confirm-pop { position: relative; display: inline-block; }
 .confirm-pop > summary { list-style: none; cursor: pointer; }
 .confirm-pop > summary::-webkit-details-marker { display: none; }
+/* Explicitly collapse the closed panel. It's position:fixed with a transform,
+   so a transformed/fixed child of a closed <details> can still get laid out
+   (and, off-screen-centered, push horizontal scroll) when it isn't clipped by a
+   scroll-container ancestor — assert display:none rather than rely on the UA. */
+.confirm-pop:not([open]) > .confirm-pop__panel { display: none; }
 /* A fixed bottom-centered sheet at every width: position:fixed escapes the
    table-wrap's overflow (absolute positioning got clipped by it on desktop). */
 .confirm-pop__panel {
@@ -848,6 +869,167 @@
 .chart-empty[hidden] { display: none; }
 
 /* ==========================================================================
+   18a. Hero status banner — the dashboard's "arrival" moment
+   Reassurance first: a big friendly status word tinted by overall state, a warm
+   one-liner, and key counts as quiet chips. Its tint comes from data-status.
+   ========================================================================== */
+.hero {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-5); flex-wrap: wrap;
+  padding: var(--space-6) var(--space-6);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--_bd, var(--border));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--_fg, var(--accent)) 7%, var(--surface)), var(--surface));
+  box-shadow: var(--shadow-sm);
+  /* default (running) tone — overridden per data-status below */
+  --_fg: var(--ok-fg); --_bd: var(--ok-bd);
+}
+.hero[data-status="starting"] { --_fg: var(--warn-fg); --_bd: var(--warn-bd); }
+.hero[data-status="stopped"],
+.hero[data-status="down"]     { --_fg: var(--bad-fg); --_bd: var(--bad-bd); }
+.hero__main { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+.hero__beacon {
+  flex: none; width: 44px; height: 44px; border-radius: var(--radius-pill);
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--_fg) 14%, transparent);
+}
+.hero__beacon-dot {
+  width: 12px; height: 12px; border-radius: 50%; background: var(--_fg);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--_fg) 20%, transparent);
+  position: relative;
+}
+.hero[data-status="running"] .hero__beacon-dot::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: 1px solid var(--_fg); opacity: 0.5;
+  animation: pulse 2.4s var(--ease) infinite;
+}
+.hero__text { min-width: 0; }
+.hero__label {
+  font-size: var(--text-xl); font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight); color: var(--_fg); line-height: 1.1;
+}
+.hero__headline {
+  font-size: var(--text-md); color: var(--text-muted);
+  line-height: var(--leading-normal); margin-top: 2px;
+}
+.hero__chips { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin-top: var(--space-3); }
+.hero__chip { display: inline-flex; align-items: baseline; gap: 6px; }
+.hero__chip-v {
+  font-size: var(--text-md); font-weight: var(--weight-bold);
+  color: var(--text); font-variant-numeric: tabular-nums lining-nums;
+}
+.hero__chip-k { font-size: var(--text-xs); color: var(--text-subtle); }
+.hero__action { flex: none; }
+
+/* ==========================================================================
+   18b. Summary strip — a calm band of "the numbers that matter"
+   Shared by the Requests / Domains pages and the App-detail vitals. Lighter than
+   the 4-up stat grid: one card, divided into equal cells.
+   ========================================================================== */
+.summary {
+  display: grid;
+  grid-auto-flow: column;
+  /* Each column is at least its content width, then shares the slack — so a wide
+     compound value (e.g. "216 ms · 1.48 s") never clips beside narrow count cells. */
+  grid-auto-columns: minmax(max-content, 1fr);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.summary__cell {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: var(--space-4) var(--space-5);
+  min-width: 0;
+  color: inherit;
+}
+.summary__cell + .summary__cell { border-left: 1px solid var(--border-faint); }
+.summary__cell--link { transition: background var(--dur-fast) var(--ease); }
+.summary__cell--link:hover { background: var(--surface-hover); }
+.summary__label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: var(--text-2xs); font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em; text-transform: uppercase;
+  color: var(--text-subtle); white-space: nowrap;
+}
+.summary__value {
+  font-size: var(--text-xl); font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight); line-height: 1.15;
+  color: var(--text); font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.summary__cell[data-status] .summary__value { color: var(--_sfg, inherit); }
+.summary__cell[data-status="running"] { --_sfg: var(--ok-fg); }
+.summary__cell[data-status="warning"] { --_sfg: var(--warn-fg); }
+.summary__cell[data-status="error"]   { --_sfg: var(--bad-fg); }
+.summary__cell[data-status="off"] .summary__value { color: var(--text); }
+.summary__unit { font-size: var(--text-md); color: var(--text-subtle); font-weight: var(--weight-medium); margin-left: 2px; }
+.summary__note { font-size: var(--text-2xs); color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ==========================================================================
+   18c. Requests log — de-monotonized
+   Method gets a color-weighted chip; slow durations are tinted; the row reads
+   with anchors instead of a uniform grey wall.
+   ========================================================================== */
+.requests tbody td { padding-top: var(--space-3); padding-bottom: var(--space-3); }
+.requests .req__method {
+  display: inline-block; min-width: 4ch; text-align: center;
+  font-size: var(--text-2xs); font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  padding: 2px 6px; border-radius: var(--radius-xs);
+  color: var(--text-muted); background: var(--bg-inset);
+}
+.requests .req__method[data-method="GET"]    { color: var(--ok-fg);   background: var(--ok-bg); }
+.requests .req__method[data-method="POST"]   { color: var(--accent-hover); background: var(--accent-soft); }
+.requests .req__method[data-method="PUT"]    { color: var(--warn-fg); background: var(--warn-bg); }
+.requests .req__method[data-method="PATCH"]  { color: var(--warn-fg); background: var(--warn-bg); }
+.requests .req__method[data-method="DELETE"] { color: var(--bad-fg);  background: var(--bad-bg); }
+.requests .req__path { display: inline-block; max-width: 32ch; vertical-align: bottom; color: var(--text); }
+.requests .req__dur { color: var(--text-muted); }
+/* Slow requests stand out so the eye lands on them. */
+.requests .req__dur.is-slow {
+  color: var(--bad-fg); font-weight: var(--weight-semibold);
+}
+
+/* ==========================================================================
+   18d. Domains — calmer, friendlier rows
+   Host is the anchor (icon + mono host), service drops to a quiet sub-line so
+   the table reads as "places", not a grid of equal cells.
+   ========================================================================== */
+.dom__host-cell { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.dom__host-icon {
+  flex: none; width: 28px; height: 28px; border-radius: var(--radius-sm);
+  display: grid; place-items: center;
+  color: var(--accent); background: var(--accent-soft);
+}
+.dom__host-stack { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.dom__host { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text); }
+.dom__host-sub { font-size: var(--text-2xs); color: var(--text-subtle); }
+.dom__backed {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: var(--text-xs); color: var(--text-faint);
+}
+.dom__backed svg { color: var(--ok-fg); opacity: 0.8; }
+
+/* ==========================================================================
+   18e. Activity — day-grouped feed
+   A quiet day header above each day's card gives the feed rhythm and a sense of
+   "when". The feed itself is unchanged; this just frames it.
+   ========================================================================== */
+.day-group__head {
+  display: flex; align-items: baseline; gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-3);
+}
+.day-group__label {
+  font-size: var(--text-sm); font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight); color: var(--text);
+}
+.day-group__count { font-size: var(--text-xs); color: var(--text-faint); }
+.feed__detail { font-family: var(--font-mono); }
+
+/* ==========================================================================
    18. Responsive — phones / small tablets (≤ 640px)
    Desktop is dense: a single-row multi-item topbar (which otherwise pins the
    page to ~690px and scrolls sideways) and wide tables. Below 640px we collapse
@@ -910,6 +1092,10 @@
   .service__head { flex-wrap: wrap; }
   .service__summary { margin-left: 0; width: 100%; }
 
+  /* Lifecycle tables live in a card (not a .table-wrap), so give the flush body
+     the same horizontal scroll affordance for the wide Actions column. */
+  .card__body--flush { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
   /* Charts stack to one column; range selector can wrap below the title. */
   .charts { grid-template-columns: 1fr; }
   .chart-card__canvas { height: 160px; }
@@ -919,4 +1105,26 @@
   /* Log bar controls wrap instead of overflowing on narrow screens. */
   .logs__bar { flex-wrap: wrap; row-gap: var(--space-2); }
   .logs__filter { flex: 1 1 120px; width: auto; }
+
+  /* Hero: stack the action below, let the headline breathe. */
+  .hero { padding: var(--space-5); gap: var(--space-4); }
+  .hero__label { font-size: var(--text-lg); }
+  .hero__action { width: 100%; }
+
+  /* Summary strip: a column grid would cram 6 cells off-screen. Wrap to a tidy
+     grid (auto-fit) where each cell keeps a comfortable min width; borders flip
+     to a hairline grid so cells still read as one panel. */
+  .summary {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-columns: auto;
+  }
+  .summary__cell { padding: var(--space-3) var(--space-4); }
+  /* Replace the single left-border rule with a full hairline grid (every cell
+     gets a top + left rule; the first row/column rules are trimmed). */
+  .summary__cell + .summary__cell { border-left: none; }
+  .summary__cell { border-top: 1px solid var(--border-faint); border-left: 1px solid var(--border-faint); }
+  .summary__cell:nth-child(-n+2) { border-top: none; }
+  .summary__cell:nth-child(odd)  { border-left: none; }
+  .summary__value { font-size: var(--text-lg); }
 }

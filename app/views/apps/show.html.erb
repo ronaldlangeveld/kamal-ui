@@ -1,9 +1,10 @@
 <% content_for :title, "#{@app.service} — kamal·ui" %>
+<% vitals = app_vitals(@app, @stats) %>
 
 <div class="page-head">
   <div class="row-between wrap">
     <div>
-      <div class="row" style="font-size: var(--text-xs); color: var(--text-faint); margin-bottom: 4px">
+      <div class="page-head__crumb">
         <a href="<%= root_path %>" class="muted">Dashboard</a>
         <span aria-hidden="true">/</span>
         <span>Services</span>
@@ -11,16 +12,49 @@
       <div class="page-head__title">
         <h1><%= @app.service %></h1>
         <span class="service__dest"><%= @app.destination %></span>
-        <%= render "components/pill", status: "running", label: "Running" %>
       </div>
-      <p class="page-head__desc">
-        <%= pluralize(@app.containers.size, "container") %> across <%= pluralize(@app.roles.size, "role") %>
-        <% if @app.version %> · version <span class="mono"><%= @app.version.first(7) %></span><% end %>
-        <% if @app.image %> · image <span class="mono"><%= @app.image %></span><% end %>
-      </p>
+    </div>
+    <div class="row">
+      <%= render "components/button", label: "Refresh", variant: "ghost", size: "sm",
+            href: app_path(@app.service),
+            icon: capture { render "components/icon", name: "restart", size: 14 } %>
     </div>
   </div>
 </div>
+
+<%# ---- Vitals: grok the app instantly (status · replicas up · version · live
+    CPU/mem now). A calm summary strip so you don't have to scroll to know how
+    the service is doing. ---- %>
+<%= render "components/summary_strip", aria_label: "Service vitals", items: [
+      {
+        label: "Status",
+        value: vitals[:down] ? "Attention" : "Running",
+        status: vitals[:down] ? "stopped" : "running",
+        note: "across #{pluralize(@app.roles.size, 'role')}"
+      },
+      {
+        label: "Replicas up",
+        value: vitals[:running].to_s,
+        unit: "/ #{vitals[:total]}",
+        status: vitals[:running] == vitals[:total] ? "running" : "warning",
+        note: vitals[:running] == vitals[:total] ? "all current" : "some not running"
+      },
+      {
+        label: "CPU now",
+        value: vitals[:cpu_pct] ? "#{vitals[:cpu_pct].round}%" : "—",
+        note: "summed across replicas"
+      },
+      {
+        label: "Memory now",
+        value: vitals[:mem_bytes] ? number_to_human_size(vitals[:mem_bytes], precision: 2, strip_insignificant_zeros: true) : "—",
+        note: "resident"
+      },
+      {
+        label: "Version",
+        value: @app.version ? content_tag(:span, @app.version.first(7), class: "mono") : "—",
+        note: @app.image
+      }
+    ] %>
 
 <%# Live state (containers + lifecycle) auto-refreshes so actions reflect without
     a manual reload. target=_top keeps inner links navigating the page; the
@@ -32,60 +66,82 @@
 
 <%# ---- Containers ---- %>
 <div class="section">
-  <div class="section__head"><span class="section__title">Containers</span></div>
+  <div class="section__head">
+    <span class="section__title">Containers</span>
+    <span class="subtle section__sub">current replicas, by role</span>
+  </div>
   <%= render "components/service", app: @app, stats: @stats %>
 </div>
 
 <%# ---- Lifecycle actions (per role: current replicas + retained older) ---- %>
-<% @app.roles.each do |role| %>
-  <div class="section">
-    <div class="section__head">
-      <span class="section__title">Lifecycle · <%= role.name %></span>
-      <% if role.prunable.any? %>
-        <%= button_to "Prune #{pluralize(role.prunable.size, 'older')}",
-              prune_app_path(@app.service, role: role.name),
-              method: :post, class: "btn btn--danger btn--sm",
-              form: { data: { turbo_confirm: "Permanently remove #{role.prunable.size} retained #{role.name} container(s)? This deletes old/dead versions and cannot be undone." } } %>
-      <% end %>
-    </div>
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-          <tr><th>Container</th><th>Version</th><th>Status</th><th class="cell--tight">Actions</th></tr>
-        </thead>
-        <tbody>
-          <% role.containers.each do |container| %>
-            <tr>
-              <td class="mono"><%= container.short_name %></td>
-              <td class="cell--mono"><%= container.version.to_s.first(7) %></td>
-              <td><%= render "components/pill", status: container.status %></td>
-              <td class="cell--tight">
-                <div class="row" style="gap: var(--space-2)">
-                  <%= render "containers/actions", container: container %>
-                  <%= render "containers/remove_form", container: container %>
-                </div>
-              </td>
-            </tr>
-          <% end %>
-
-          <% role.retained.each do |container| %>
-            <tr class="row--retained">
-              <td class="mono">
-                <%= container.short_name %>
-                <span class="badge badge--plain">retained</span>
-              </td>
-              <td class="cell--mono"><%= container.version.to_s.first(7) %></td>
-              <td><%= render "components/pill", status: container.status %></td>
-              <td class="cell--tight">
-                <%= render "containers/remove_form", container: container %>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
+<div class="section">
+  <div class="section__head">
+    <span class="section__title">Lifecycle</span>
+    <span class="subtle section__sub">restart, stop or remove individual containers</span>
   </div>
-<% end %>
+  <div class="stack">
+    <% @app.roles.each do |role| %>
+      <div class="card">
+        <div class="card__head">
+          <%= render "components/icon", name: "layers", size: 16 %>
+          <span class="card__title"><%= role.name %></span>
+          <span class="role__badge" style="margin-left: 2px">
+            <% if role.down? %>
+              <span style="color: var(--bad-fg)">down</span>
+            <% else %>
+              <%= pluralize(role.running_count, "replica") %>
+            <% end %>
+            <% if role.stale_count.positive? %> · +<%= role.stale_count %> older<% end %>
+          </span>
+          <% if role.prunable.any? %>
+            <span style="margin-left:auto">
+              <%= button_to "Prune #{pluralize(role.prunable.size, 'older')}",
+                    prune_app_path(@app.service, role: role.name),
+                    method: :post, class: "btn btn--danger btn--sm",
+                    form: { data: { turbo_confirm: "Permanently remove #{role.prunable.size} retained #{role.name} container(s)? This deletes old/dead versions and cannot be undone." } } %>
+            </span>
+          <% end %>
+        </div>
+        <div class="card__body card__body--flush">
+          <table class="table">
+            <thead>
+              <tr><th>Container</th><th>Version</th><th>Status</th><th class="cell--tight">Actions</th></tr>
+            </thead>
+            <tbody>
+              <% role.containers.each do |container| %>
+                <tr>
+                  <td class="mono"><%= container.short_name %></td>
+                  <td class="cell--mono"><%= container.version.to_s.first(7) %></td>
+                  <td><%= render "components/pill", status: container.status %></td>
+                  <td class="cell--tight">
+                    <div class="row" style="gap: var(--space-2)">
+                      <%= render "containers/actions", container: container %>
+                      <%= render "containers/remove_form", container: container %>
+                    </div>
+                  </td>
+                </tr>
+              <% end %>
+
+              <% role.retained.each do |container| %>
+                <tr class="row--retained">
+                  <td class="mono">
+                    <%= container.short_name %>
+                    <span class="badge badge--plain">retained</span>
+                  </td>
+                  <td class="cell--mono"><%= container.version.to_s.first(7) %></td>
+                  <td><%= render "components/pill", status: container.status %></td>
+                  <td class="cell--tight">
+                    <%= render "containers/remove_form", container: container %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>
 </turbo-frame>
 
 <%# ---- Resources (per-service CPU + Memory over time) ----
@@ -97,7 +153,10 @@
      data-chart-url-value="<%= metrics_app_path(@app.service) %>"
      data-chart-range-value="6h">
   <div class="section__head">
-    <span class="section__title">Resources</span>
+    <div>
+      <span class="section__title">Resources</span>
+      <span class="subtle section__sub">CPU &amp; memory over time</span>
+    </div>
     <div class="range-select" role="group" aria-label="Time range">
       <% %w[1h 6h 24h 7d 30d].each do |r| %>
         <button type="button"
@@ -122,11 +181,11 @@
 
 <%# ---- Inspect (env) ---- %>
 <div class="section">
-  <div class="section__head"><span class="section__title">Inspect · Environment</span></div>
+  <div class="section__head"><span class="section__title">Environment</span></div>
   <div class="card">
     <div class="card__head">
       <%= render "components/icon", name: "server", size: 16 %>
-      <span class="card__title">Environment</span>
+      <span class="card__title"><%= pluralize(@env.size, "variable") %></span>
     </div>
     <div class="card__body card__body--flush">
       <% if @env.any? %>

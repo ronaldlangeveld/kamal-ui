@@ -3,10 +3,11 @@
 <div class="page-head">
   <div class="row-between wrap">
     <div>
+      <div class="page-head__eyebrow">kamal-proxy</div>
       <h1>Requests</h1>
       <p class="page-head__desc">
-        Live request log from kamal-proxy · last <%= ProxyController::TAIL %> · newest first ·
-        <span class="subtle">retention is bounded by the proxy container's log rotation</span>
+        Live access log · last <%= ProxyController::TAIL %> · newest first ·
+        <span class="subtle">retention is bounded by the proxy's log rotation</span>
       </p>
     </div>
   </div>
@@ -15,13 +16,52 @@
 <% if @proxy %>
   <%# Auto-refreshing frame (the shared refresh controller, not a new poller):
       it sets src on the first tick then reload()s every 5s; pauses while the tab
-      is hidden. target=_top so any inner link breaks out to the whole page. %>
+      is hidden. target=_top so any inner link breaks out to the whole page.
+      The summary strip lives INSIDE the frame so its counts stay live too. %>
   <turbo-frame id="proxy-requests" target="_top"
       data-controller="refresh"
       data-refresh-interval-value="5000"
       data-refresh-url-value="<%= proxy_requests_path %>">
     <% if @requests.any? %>
-      <div class="table-wrap">
+      <% stats = request_stats(@requests) %>
+      <%= render "components/summary_strip", aria_label: "Request summary", items: [
+            {
+              label: "Requests",
+              value: stats[:total].to_s,
+              note: "in the log window"
+            },
+            {
+              label: "2xx ok",
+              value: stats[:by_class]["2xx"].to_s,
+              status: "running",
+              note: "success"
+            },
+            {
+              label: "3xx",
+              value: stats[:by_class]["3xx"].to_s,
+              status: "off",
+              note: "redirects"
+            },
+            {
+              label: "4xx",
+              value: stats[:by_class]["4xx"].to_s,
+              status: stats[:by_class]["4xx"].positive? ? "warning" : "off",
+              note: "client errors"
+            },
+            {
+              label: "5xx",
+              value: stats[:by_class]["5xx"].to_s,
+              status: stats[:by_class]["5xx"].positive? ? "error" : "off",
+              note: "server errors"
+            },
+            {
+              label: "Avg · slowest",
+              value: "#{request_duration(stats[:avg_ms])} · #{request_duration(stats[:max_ms])}",
+              note: "duration"
+            }
+          ] %>
+
+      <div class="table-wrap" style="margin-top: var(--space-6)">
         <table class="table requests">
           <thead>
             <tr>
@@ -37,8 +77,8 @@
           <tbody>
             <% @requests.each do |req| %>
               <tr>
-                <td class="cell--tight tnum"><%= request_time(req[:time]) %></td>
-                <td class="cell--tight"><span class="mono req__method"><%= req[:method] %></span></td>
+                <td class="cell--tight tnum muted"><%= request_time(req[:time]) %></td>
+                <td class="cell--tight"><span class="mono req__method" data-method="<%= req[:method] %>"><%= req[:method] %></span></td>
                 <td class="cell--tight">
                   <span class="pill" data-status="<%= status_tone(req[:status]) %>">
                     <span class="pill__dot" aria-hidden="true"></span><%= req[:status] %>
@@ -48,7 +88,7 @@
                 <td class="cell--mono">
                   <span class="truncate req__path" title="<%= req[:path] %>"><%= req[:path] %></span>
                 </td>
-                <td class="cell--num tnum"><%= request_duration(req[:duration_ms]) %></td>
+                <td class="cell--num tnum req__dur<%= " is-slow" if slow_request?(req[:duration_ms]) %>"><%= request_duration(req[:duration_ms]) %></td>
                 <td class="muted"><%= req[:service] %></td>
               </tr>
             <% end %>

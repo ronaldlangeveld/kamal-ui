@@ -3,22 +3,34 @@
 <div class="page-head">
   <div class="row-between wrap">
     <div>
+      <div class="page-head__eyebrow">kamal-proxy</div>
       <h1>Domains</h1>
       <p class="page-head__desc">
-        kamal-proxy routing table · <%= pluralize(@domains.size, "host") %> ·
-        <span class="subtle">TLS shows configuration, not live cert status</span>
+        Routing table · <span class="subtle">TLS shows configuration, not live cert status</span>
       </p>
     </div>
   </div>
 </div>
 
 <% if @domains.any? %>
-  <div class="table-wrap">
+  <% tls_on = @domains.count { |d| %w[letsencrypt custom].include?(d.tls) } %>
+  <% active = @domains.count { |d| d.state == "active" } %>
+  <% orphaned_count = @domains.count { |d| @orphaned[d.service] && d.service.present? } %>
+  <%= render "components/summary_strip", aria_label: "Routing summary", items: [
+        { label: "Hosts", value: @domains.size.to_s, note: "routed" },
+        { label: "Active", value: active.to_s, status: active == @domains.size ? "running" : "warning",
+          note: "#{active}/#{@domains.size} serving" },
+        { label: "TLS", value: tls_on.to_s, status: "running", note: "with certificates" },
+        { label: "Orphaned", value: orphaned_count.to_s,
+          status: orphaned_count.positive? ? "error" : "off",
+          note: orphaned_count.positive? ? "no backing container" : "all backed" }
+      ] %>
+
+  <div class="table-wrap table--domains" style="margin-top: var(--space-6)">
     <table class="table table--rows">
       <thead>
         <tr>
           <th>Host</th>
-          <th>Service</th>
           <th>Path</th>
           <th>Target</th>
           <th>TLS</th>
@@ -31,12 +43,12 @@
           <% orphaned = @orphaned[d.service] %>
           <tr>
             <td class="dom__host-cell">
-              <span class="row" style="gap: 6px">
-                <%= render "components/icon", name: "globe", size: 14 %>
+              <span class="dom__host-icon" aria-hidden="true"><%= render "components/icon", name: "globe", size: 15 %></span>
+              <span class="dom__host-stack">
                 <span class="mono truncate dom__host" title="<%= d.host %>"><%= d.host %></span>
+                <span class="dom__host-sub truncate" title="<%= d.service %>"><%= d.service %></span>
               </span>
             </td>
-            <td><span class="truncate dom__cell" title="<%= d.service %>"><%= d.service %></span></td>
             <td class="cell--mono"><span class="truncate dom__cell" title="<%= d.path_prefix %>"><%= d.path_prefix %></span></td>
             <td class="cell--mono"><span class="truncate dom__cell" title="<%= d.target %>"><%= d.target %></span></td>
             <td>
@@ -61,7 +73,10 @@
                   <%= render "domains/remove_route_form", domain: d %>
                 </div>
               <% else %>
-                <span class="muted" style="font-size: var(--text-xs)">backed</span>
+                <span class="dom__backed">
+                  <%= render "components/icon", name: "success", size: 13 %>
+                  backed
+                </span>
               <% end %>
             </td>
           </tr>

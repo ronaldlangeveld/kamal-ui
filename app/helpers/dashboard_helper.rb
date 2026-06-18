@@ -60,4 +60,22 @@ module DashboardHelper
     else "Attention"
     end
   end
+
+  # A warm, human one-liner for the dashboard hero, matched to overall_status.
+  # Reassurance first when healthy; specific and calm when something needs eyes.
+  def overall_headline(apps, containers)
+    case overall_status(apps, containers)
+    when "running"
+      "Everything's running smoothly."
+    when "starting"
+      "Almost there — a container or two is still settling in."
+    else
+      down = down_services(apps)
+      if down.any?
+        "#{pluralize(down.size, 'service')} #{down.size == 1 ? 'needs' : 'need'} a look."
+      else
+        "A container is reporting unhealthy — worth a look."
+      end
+    end
+  end
 end

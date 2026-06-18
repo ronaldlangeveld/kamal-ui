@@ -6,16 +6,8 @@
 <div class="page-head">
   <div class="row-between">
     <div>
-      <div class="page-head__title">
-        <h1>Overview</h1>
-        <%= render "components/pill", status: overall_status(@apps, containers), label: overall_label(@apps, containers) %>
-      </div>
-      <p class="page-head__desc">
-        <%= pluralize(@apps.size, "service") %> ·
-        <%= containers_running(containers) %> running ·
-        <%= pluralize(@accessories.size, "accessory") %> ·
-        proxy <%= @proxy ? "on host" : "not found" %>
-      </p>
+      <div class="page-head__eyebrow">Overview</div>
+      <h1>Your fleet</h1>
     </div>
     <div class="row">
       <%= render "components/button", label: "Refresh", variant: "ghost", size: "sm", href: root_path,
@@ -24,35 +16,17 @@
   </div>
 </div>
 
-<%# ---- Resource usage (dashboard-wide, all running containers) ----
-    OUTSIDE the #dashboard auto-refresh frame so it isn't torn down/redrawn by
-    the 5s frame reload. The resource_chart controller fetches /resources, sorts
-    + colors client-side, and polls on its own 30s cadence (matching collection). %>
-<div class="section"
-     data-controller="resource-chart"
-     data-resource-chart-url-value="<%= resources_path %>"
-     data-resource-chart-metric-value="cpu">
-  <div class="section__head">
-    <span class="section__title">Resource usage</span>
-    <div class="range-select" role="group" aria-label="Metric">
-      <% { "cpu" => "CPU", "mem" => "Memory" }.each do |metric, label| %>
-        <button type="button"
-                class="range-select__btn<%= " is-active" if metric == "cpu" %>"
-                data-resource-chart-target="metricBtn"
-                data-action="resource-chart#selectMetric"
-                data-resource-chart-metric-param="<%= metric %>"><%= label %></button>
-      <% end %>
-    </div>
-  </div>
-  <div class="chart-card">
-    <div class="chart-card__canvas chart-card__canvas--bars">
-      <canvas data-resource-chart-target="canvas"></canvas>
-    </div>
-    <div class="chart-empty" data-resource-chart-target="placeholder" hidden>
-      No metrics yet — the collector samples every 30s.
-    </div>
-  </div>
-</div>
+<%# ---- Hero: reassurance first. How are things, in one friendly glance? ---- %>
+<%= render "components/hero_status",
+      status: overall_status(@apps, containers),
+      label: overall_label(@apps, containers),
+      headline: overall_headline(@apps, containers),
+      chips: [
+        [ pluralize(@apps.size, "service"), @apps.size ],
+        [ "running", "#{containers_running(containers)}/#{containers.size}" ],
+        [ pluralize(@accessories.size, "accessory"), @accessories.size ],
+        [ "proxy", @proxy ? "on host" : "—" ]
+      ] %>
 
 <%# target="_top": links inside this auto-refresh frame (Open, Domains, …) must
     navigate the whole page, not the frame — otherwise the response lacks this
@@ -162,3 +136,38 @@
     </div>
   <% end %>
 </turbo-frame>
+
+<%# ---- Resource usage (dashboard-wide, all running containers) ----
+    Deliberately placed AFTER the at-a-glance state + services: this is analysis,
+    not the headline, so it earns a calm spot lower on the page rather than the
+    hero. It stays OUTSIDE the #dashboard auto-refresh frame so it isn't torn
+    down/redrawn by the 5s frame reload; the resource_chart controller fetches
+    /resources, sorts + colors client-side, and polls on its own 30s cadence. %>
+<div class="section"
+     data-controller="resource-chart"
+     data-resource-chart-url-value="<%= resources_path %>"
+     data-resource-chart-metric-value="cpu">
+  <div class="section__head">
+    <div>
+      <span class="section__title">Resource usage</span>
+      <span class="subtle section__sub">live CPU &amp; memory per running container</span>
+    </div>
+    <div class="range-select" role="group" aria-label="Metric">
+      <% { "cpu" => "CPU", "mem" => "Memory" }.each do |metric, label| %>
+        <button type="button"
+                class="range-select__btn<%= " is-active" if metric == "cpu" %>"
+                data-resource-chart-target="metricBtn"
+                data-action="resource-chart#selectMetric"
+                data-resource-chart-metric-param="<%= metric %>"><%= label %></button>
+      <% end %>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-card__canvas chart-card__canvas--bars">
+      <canvas data-resource-chart-target="canvas"></canvas>
+    </div>
+    <div class="chart-empty" data-resource-chart-target="placeholder" hidden>
+      No metrics yet — the collector samples every 30s.
+    </div>
+  </div>
+</div>

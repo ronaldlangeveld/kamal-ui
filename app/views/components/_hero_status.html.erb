@@ -1,0 +1,37 @@
+<%#
+  Hero status banner — the dashboard's "arrival" moment. Reassurance first: a
+  big friendly headline tinted by overall status, a warm one-liner, and the key
+  counts as quiet inline chips. Sits at the very top of the dashboard so you know
+  how things are before you read any table.
+
+  DATA CONTRACT
+    status   (required) — overall data-status tone (running|starting|stopped)
+    label    (required) — short status word ("All up" / "Settling" / "Attention")
+    headline (required) — warm one-liner
+    chips    (optional) — Array of [label, value] inline facts
+    action   (optional) — raw HTML for a trailing action (e.g. Refresh button)
+%>
+<section class="hero" data-status="<%= status %>">
+  <div class="hero__main">
+    <span class="hero__beacon" aria-hidden="true"><span class="hero__beacon-dot"></span></span>
+    <div class="hero__text">
+      <div class="hero__row">
+        <h2 class="hero__label"><%= label %></h2>
+      </div>
+      <p class="hero__headline"><%= headline %></p>
+      <% if local_assigns[:chips].present? %>
+        <div class="hero__chips">
+          <% chips.each do |chip_label, chip_value| %>
+            <span class="hero__chip">
+              <span class="hero__chip-v"><%= chip_value %></span>
+              <span class="hero__chip-k"><%= chip_label %></span>
+            </span>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+  <% if local_assigns[:action].present? %>
+    <div class="hero__action"><%= action.html_safe %></div>
+  <% end %>
+</section>

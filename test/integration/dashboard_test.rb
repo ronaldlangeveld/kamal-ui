@@ -12,7 +12,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     sign_in
     get root_path
     assert_response :success
-    assert_select "h1", text: "Overview"
+    assert_select "h1", text: "Your fleet"
+    assert_select ".page-head__eyebrow", text: "Overview"
     assert_select ".service__name", text: "blog"
     assert_select ".service__name", text: "api"
     assert_match "blog-mysql", response.body
@@ -39,10 +40,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".role__badge", text: /\A2 replicas\z/   # blog web: 2 running
     assert_match(/\+1 older/, response.body)                # 1 retained version
 
-    # A fully-down service is surfaced, and drives the Attention banner.
+    # A fully-down service is surfaced, and drives the Attention hero banner.
     assert_select ".service__name", text: "worker"
     assert_select ".role__badge", text: "down"
-    assert_select ".pill", text: /Attention/
+    assert_select ".hero[data-status=?] .hero__label", "stopped", text: "Attention"
 
     # Stat labels reflect running/health, not Docker healthchecks.
     assert_select ".stat__label", text: /Running/
