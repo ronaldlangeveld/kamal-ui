@@ -83,15 +83,18 @@ class MetricsTest < ActionDispatch::IntegrationTest
     assert_select ".crow__cell--usage .usage__cpu", count: 0
   end
 
-  test "resources JSON returns the documented shape for running containers" do
+  test "fleet series JSON returns aligned per-container CPU/Memory lines" do
     sign_in
     now = Time.current
+    # Two running containers, two ticks ~30s apart, plus a stale one (10m old)
+    # that must be excluded as "not running".
     MetricSample.insert_all([
       { service: "blog", role: "web", container_id: "blog-web-1", short_name: "blog-web-1",
-        cpu_pct: 12.0, mem_bytes: 100_000_000, mem_limit: 1_000_000_000, recorded_at: now },
+        cpu_pct: 12.0, mem_bytes: 100_000_000, mem_limit: 1_000_000_000, recorded_at: now - 30 },
+      { service: "blog", role: "web", container_id: "blog-web-1", short_name: "blog-web-1",
+        cpu_pct: 18.0, mem_bytes: 110_000_000, mem_limit: 1_000_000_000, recorded_at: now },
       { service: "api", role: "web", container_id: "api-web-1", short_name: "api-web-1",
         cpu_pct: 80.0, mem_bytes: 500_000_000, mem_limit: 1_000_000_000, recorded_at: now },
-      # Stale (10m old) → must be excluded as "not running".
       { service: "old", role: "web", container_id: "old-1", short_name: "old-1",
         cpu_pct: 99.0, mem_bytes: 9, mem_limit: 1_000_000_000, recorded_at: now - 10.minutes }
     ])
@@ -100,23 +103,29 @@ class MetricsTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     body = JSON.parse(response.body)
-    assert_equal %w[containers total truncated].sort, body.keys.sort
+    assert_equal %w[containers labels total truncated].sort, body.keys.sort
     assert_equal 2, body["total"]
     assert_equal false, body["truncated"]
+
+    # Every line is aligned to the same bucket grid (one value slot per label).
+    width = body["labels"].size
+    assert_operator width, :>, 1
+    body["containers"].each { |c| assert_equal width, c["cpu"].size }
+    body["containers"].each { |c| assert_equal width, c["mem"].size }
 
     ids = body["containers"].map { |c| c["id"] }
     assert_equal %w[api-web-1 blog-web-1], ids.sort
     assert_not_includes ids, "old-1"
 
-    api = body["containers"].find { |c| c["id"] == "api-web-1" }
-    assert_equal %w[id label service cpu mem].sort, api.keys.sort
-    assert_equal "api-web-1", api["label"]
-    assert_equal "api", api["service"]
-    assert_equal 80.0, api["cpu"]
-    assert_equal 500_000_000, api["mem"]
+    blog = body["containers"].find { |c| c["id"] == "blog-web-1" }
+    assert_equal %w[id label service cpu mem].sort, blog.keys.sort
+    assert_equal "blog", blog["service"]
+    # The two ticks land in the series; gaps elsewhere are null (drawn as breaks).
+    assert_includes blog["cpu"], 18.0
+    assert_includes blog["cpu"], nil
   end
 
-  test "resources JSON caps at 25 and flags truncated" do
+  test "fleet series JSON caps at 25 and flags truncated" do
     sign_in
     now = Time.current
     rows = (1..30).map do |i|
@@ -134,32 +143,30 @@ class MetricsTest < ActionDispatch::IntegrationTest
     assert_equal true, body["truncated"]
   end
 
-  test "resources endpoint requires authentication" do
+  test "fleet series endpoint requires authentication" do
     get resources_path
     assert_redirected_to new_session_path
   end
 
-  test "dashboard renders the Resource usage section outside the dashboard frame" do
+  test "dashboard renders the fleet chart outside the dashboard frame" do
     sign_in
     get root_path
     assert_response :success
 
-    # The resource-chart controller is mounted with the resources URL + the
-    # CPU/Memory toggle and canvas.
-    assert_select "[data-controller=resource-chart][data-resource-chart-url-value=?]", resources_path
-    assert_select "canvas[data-resource-chart-target=canvas]"
-    assert_select "button[data-resource-chart-metric-param=cpu]"
-    assert_select "button[data-resource-chart-metric-param=mem]"
+    # The fleet-chart controller is mounted with the series URL + a CPU and a
+    # Memory canvas.
+    assert_select "[data-controller=fleet-chart][data-fleet-chart-url-value=?]", resources_path
+    assert_select "canvas[data-fleet-chart-target=cpu]"
+    assert_select "canvas[data-fleet-chart-target=mem]"
 
-    # It must sit OUTSIDE the #dashboard auto-refresh frame, so the 5s frame
-    # reload never tears the chart down. The chart now lives below the frame
-    # (after it closes) — analysis, not the at-a-glance headline — so assert the
-    # real invariant: the chart is not nested between the frame's open and close.
+    # It must sit OUTSIDE the #dashboard auto-refresh frame so the 5s frame reload
+    # never tears the charts down. It now leads the page (right under the hero),
+    # so assert the real invariant: it isn't nested between the frame's open/close.
     frame_open  = response.body.index('<turbo-frame id="dashboard"')
     frame_close = response.body.index("</turbo-frame>", frame_open)
-    chart_at    = response.body.index('data-controller="resource-chart"')
+    chart_at    = response.body.index('data-controller="fleet-chart"')
     assert frame_open && frame_close && chart_at
     nested = chart_at > frame_open && chart_at < frame_close
-    assert_not nested, "resource chart must render outside the dashboard auto-refresh frame"
+    assert_not nested, "fleet chart must render outside the dashboard auto-refresh frame"
   end
 end

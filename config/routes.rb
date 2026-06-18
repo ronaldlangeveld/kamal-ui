@@ -20,9 +20,9 @@ Rails.application.routes.draw do
   get "requests" => "proxy#index", as: :proxy_requests
   get "activity" => "activity#index", as: :activity
 
-  # Dashboard-wide resource chart data (JSON): latest CPU/Memory per running
-  # container. Polled by the resource_chart Stimulus controller.
-  get "resources" => "dashboard#resources", as: :resources
+  # Dashboard fleet chart data (JSON): last-30-minutes CPU/Memory time series,
+  # one line per running container. Polled by the fleet_chart Stimulus controller.
+  get "resources" => "dashboard#resource_series", as: :resources
 
   # Lifecycle (mutating, CSRF-protected POSTs)
   post "containers/:container_id/action" => "container_actions#create", as: :container_action

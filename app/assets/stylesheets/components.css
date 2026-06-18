@@ -71,6 +71,10 @@
   font-size: var(--text-xs); color: var(--text-faint); margin-bottom: var(--space-2);
 }
 .section { margin-top: var(--space-10); }
+/* The dashboard's live state lives in an inline <turbo-frame>; make it a block
+   and give it the same breathing room a .section gets so the hero (and the fleet
+   chart under it) don't butt right up against the stat grid. */
+#dashboard { display: block; margin-top: var(--space-10); }
 .section__head {
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--space-3); margin-bottom: var(--space-4);
@@ -848,13 +852,6 @@
 }
 .chart-card__canvas { position: relative; height: 190px; }
 .chart-card__canvas canvas { width: 100% !important; }
-
-/* Dashboard-wide ranked resource bar chart. Taller than the line charts to fit
-   ~15–25 horizontal bars; clamped so a full host doesn't run off the page. */
-.chart-card__canvas--bars {
-  height: clamp(220px, 48vh, 520px);
-}
-.chart-card__canvas--bars canvas { height: 100% !important; }
 .chart-empty {
   display: grid;
   place-items: center;
@@ -1102,8 +1099,6 @@
   /* Charts stack to one column; range selector can wrap below the title. */
   .charts { grid-template-columns: 1fr; }
   .chart-card__canvas { height: 160px; }
-  /* Resource bar chart: shorter ceiling on phones, still scrolls within clamp. */
-  .chart-card__canvas--bars { height: clamp(200px, 56vh, 420px); }
 
   /* Log bar controls wrap instead of overflowing on narrow screens. */
   .logs__bar { flex-wrap: wrap; row-gap: var(--space-2); }

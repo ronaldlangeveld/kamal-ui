@@ -77,6 +77,42 @@ class MetricSample < ApplicationRecord
     end
   end
 
+  # Per-container, bucketed CPU/Memory time series over a window, for the
+  # dashboard fleet chart (one line per container). Restricted to `container_ids`
+  # (the caller passes the currently-running set) so stopped containers don't
+  # appear. Each sample is averaged within its `bucket_seconds` window per
+  # container; the caller aligns these to a shared, evenly-spaced bucket grid.
+  #
+  # @return [Array<Hash>] [{ container_id:, t: <bucket epoch int>, cpu: <float|nil>, mem: <int|nil> }, …]
+  def self.series_by_container(container_ids:, since:, bucket_seconds:)
+    ids = Array(container_ids).compact.uniq
+    return [] if ids.empty?
+
+    bucket = bucket_seconds.to_i
+    bucket = 30 if bucket <= 0
+
+    sql = <<~SQL.squish
+      SELECT container_id,
+             (CAST(strftime('%s', recorded_at) AS INTEGER) / :bucket) * :bucket AS bucket,
+             AVG(cpu_pct)   AS cpu,
+             AVG(mem_bytes) AS mem
+      FROM metric_samples
+      WHERE recorded_at >= :since AND container_id IN (:ids)
+      GROUP BY container_id, bucket
+      ORDER BY bucket ASC
+    SQL
+
+    binds = { since: since.utc, bucket: bucket, ids: ids }
+    connection.select_all(sanitize_sql_array([ sql, binds ])).map do |row|
+      {
+        container_id: row["container_id"],
+        t: row["bucket"].to_i,
+        cpu: row["cpu"].nil? ? nil : row["cpu"].to_f,
+        mem: row["mem"].nil? ? nil : row["mem"].to_f.round
+      }
+    end
+  end
+
   # Latest sample per *currently-running* container, for the dashboard-wide
   # resource chart. "Running" is inferred purely from the data (no Docker call):
   # a container is considered running if its newest sample was recorded within

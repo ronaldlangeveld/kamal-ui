@@ -30,7 +30,7 @@ namespace :kamal_ui do
 
     now      = Time.current
     span     = 6.hours
-    step     = 90.seconds            # ~1.5 min resolution → ~240 ticks
+    step     = 30.seconds            # matches the collector cadence → smooth 30-min fleet chart
     ticks    = (span / step).to_i
 
     rows = []

@@ -89,6 +89,32 @@ class MetricSampleTest < ActiveSupport::TestCase
     )
   end
 
+  test "series_by_container buckets+averages per container and scopes to the given ids" do
+    # b1: two ticks in one 60s bucket (averaged), one in the next. b2: one tick.
+    sample(container_id: "b1", cpu_pct: 10.0, mem_bytes: 100, mem_limit: 1000, recorded_at: T0)
+    sample(container_id: "b1", cpu_pct: 20.0, mem_bytes: 200, mem_limit: 1000, recorded_at: T0 + 30)
+    sample(container_id: "b1", cpu_pct: 50.0, mem_bytes: 500, mem_limit: 1000, recorded_at: T0 + 60)
+    sample(container_id: "b2", cpu_pct: 80.0, mem_bytes: 800, mem_limit: 1000, recorded_at: T0)
+    # c3 exists but isn't requested → excluded.
+    sample(container_id: "c3", cpu_pct: 99.0, mem_bytes: 999, mem_limit: 1000, recorded_at: T0)
+
+    rows = MetricSample.series_by_container(
+      container_ids: %w[b1 b2], since: T0 - 1, bucket_seconds: 60
+    )
+
+    assert_equal %w[b1 b2], rows.map { |r| r[:container_id] }.uniq.sort
+    b1 = rows.select { |r| r[:container_id] == "b1" }.sort_by { |r| r[:t] }
+    assert_equal 2, b1.size
+    assert_in_delta 15.0, b1.first[:cpu], 0.001 # avg(10, 20) in the first 60s bucket
+    assert_equal 150, b1.first[:mem]            # avg(100, 200)
+    assert_in_delta 50.0, b1.last[:cpu], 0.001  # the lone tick in the next bucket
+  end
+
+  test "series_by_container is empty for no ids" do
+    sample(container_id: "b1", cpu_pct: 10.0, mem_bytes: 100, mem_limit: 1000, recorded_at: T0)
+    assert_empty MetricSample.series_by_container(container_ids: [], since: T0 - 1, bucket_seconds: 30)
+  end
+
   test "latest_running excludes everything when all samples are stale" do
     sample(container_id: "z1", cpu_pct: 5.0, mem_bytes: 100, mem_limit: 1000,
            recorded_at: 10.minutes.ago)

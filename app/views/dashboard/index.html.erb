@@ -22,11 +22,40 @@
       label: overall_label(@apps, containers),
       headline: overall_headline(@apps, containers),
       chips: [
-        [ pluralize(@apps.size, "service"), @apps.size ],
+        [ "service".pluralize(@apps.size), @apps.size ],
         [ "running", "#{containers_running(containers)}/#{containers.size}" ],
-        [ pluralize(@accessories.size, "accessory"), @accessories.size ],
+        [ "accessory".pluralize(@accessories.size), @accessories.size ],
         [ "proxy", @proxy ? "on host" : "—" ]
       ] %>
+
+<%# ---- Fleet pulse: last 30 min of CPU + memory, one line per running
+    container. Sits right under the hero (the "how busy is everything, right
+    now" read) and stays OUTSIDE the #dashboard auto-refresh frame so the 5s
+    reload never tears the charts down — the fleet_chart controller fetches
+    /resources, colors per container, and polls on its own 30s cadence. %>
+<div class="section"
+     data-controller="fleet-chart"
+     data-fleet-chart-url-value="<%= resources_path %>">
+  <div class="section__head">
+    <div>
+      <span class="section__title">Resource usage</span>
+      <span class="subtle section__sub">last 30 minutes · CPU &amp; memory per container</span>
+    </div>
+  </div>
+  <div class="charts" data-fleet-chart-target="charts">
+    <div class="chart-card">
+      <div class="chart-card__label">CPU %</div>
+      <div class="chart-card__canvas"><canvas data-fleet-chart-target="cpu"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card__label">Memory</div>
+      <div class="chart-card__canvas"><canvas data-fleet-chart-target="mem"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-empty" data-fleet-chart-target="placeholder" hidden>
+    No metrics yet — the collector samples every 30s.
+  </div>
+</div>
 
 <%# target="_top": links inside this auto-refresh frame (Open, Domains, …) must
     navigate the whole page, not the frame — otherwise the response lacks this
@@ -136,38 +165,3 @@
     </div>
   <% end %>
 </turbo-frame>
-
-<%# ---- Resource usage (dashboard-wide, all running containers) ----
-    Deliberately placed AFTER the at-a-glance state + services: this is analysis,
-    not the headline, so it earns a calm spot lower on the page rather than the
-    hero. It stays OUTSIDE the #dashboard auto-refresh frame so it isn't torn
-    down/redrawn by the 5s frame reload; the resource_chart controller fetches
-    /resources, sorts + colors client-side, and polls on its own 30s cadence. %>
-<div class="section"
-     data-controller="resource-chart"
-     data-resource-chart-url-value="<%= resources_path %>"
-     data-resource-chart-metric-value="cpu">
-  <div class="section__head">
-    <div>
-      <span class="section__title">Resource usage</span>
-      <span class="subtle section__sub">live CPU &amp; memory per running container</span>
-    </div>
-    <div class="range-select" role="group" aria-label="Metric">
-      <% { "cpu" => "CPU", "mem" => "Memory" }.each do |metric, label| %>
-        <button type="button"
-                class="range-select__btn<%= " is-active" if metric == "cpu" %>"
-                data-resource-chart-target="metricBtn"
-                data-action="resource-chart#selectMetric"
-                data-resource-chart-metric-param="<%= metric %>"><%= label %></button>
-      <% end %>
-    </div>
-  </div>
-  <div class="chart-card">
-    <div class="chart-card__canvas chart-card__canvas--bars">
-      <canvas data-resource-chart-target="canvas"></canvas>
-    </div>
-    <div class="chart-empty" data-resource-chart-target="placeholder" hidden>
-      No metrics yet — the collector samples every 30s.
-    </div>
-  </div>
-</div>
