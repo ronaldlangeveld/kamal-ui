@@ -10,6 +10,8 @@ Monitor your apps, accessories, and proxy on a single VPS — reading live state
 straight from the Docker Engine API. No agent to install. No source of truth but
 Docker itself.
 
+<em>Built by <a href="https://ronaldlangeveld.com">Ronald Langeveld</a> — available for hire.</em>
+
 <p>
   <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-F59E0B">
   <img alt="Rails" src="https://img.shields.io/badge/Rails-8.1-CC0000?logo=rubyonrails&logoColor=white">
