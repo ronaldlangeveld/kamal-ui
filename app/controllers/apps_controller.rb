@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 class AppsController < ApplicationController
+  # Log tail defaults. DEFAULT_TAIL is what we pull on first paint; MAX_TAIL clamps
+  # the requested line count so a huge `?tail=` can't drown the browser. "All" is
+  # the explicit escape hatch (see #sanitized_tail) and isn't clamped.
+  DEFAULT_TAIL = 200
+  MAX_TAIL     = 5000
+
   def show
     @current_nav = :dashboard
     @app = docker.apps.find { |a| a.service == params[:id] }
@@ -8,7 +14,7 @@ class AppsController < ApplicationController
 
     @primary    = @app.containers.find { |c| c.role == "web" } || @app.containers.first
     @env        = @primary ? docker.env(@primary.id) : []
-    @logs       = @primary ? docker.logs(@primary, tail: 50) : []
+    @logs       = @primary ? docker.logs(@primary, tail: DEFAULT_TAIL) : []
     @log_dom_id = "logs"
     # Latest persisted samples (no live Docker call); "—" when none yet.
     @stats      = MetricSample.latest_by_container(@app.containers.select(&:running?).map(&:id))
@@ -70,7 +76,7 @@ class AppsController < ApplicationController
     container = docker.container(params[:container])
     return head(:not_found) unless container
 
-    @lines  = docker.logs(container, tail: (params[:tail] || 50).to_i)
+    @lines  = docker.logs(container, tail: sanitized_tail)
     @dom_id = "logs"
 
     respond_to do |format|
@@ -80,6 +86,20 @@ class AppsController < ApplicationController
   end
 
   private
+
+  # Resolve the requested log tail. "all" → Docker returns everything it has
+  # retained (bounded by the container lifetime/log rotation) and passes straight
+  # through as ?tail=all. Anything else becomes an integer clamped to 1..MAX_TAIL,
+  # defaulting to DEFAULT_TAIL when blank/non-numeric.
+  def sanitized_tail
+    raw = params[:tail].to_s
+    return "all" if raw.downcase == "all"
+
+    n = raw.to_i
+    return DEFAULT_TAIL unless n.positive?
+
+    n.clamp(1, MAX_TAIL)
+  end
 
   # Short, range-appropriate x-axis labels (we use a category axis with
   # pre-formatted strings, avoiding Chart.js's time-scale date adapter).

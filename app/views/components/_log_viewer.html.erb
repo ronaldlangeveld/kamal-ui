@@ -22,17 +22,28 @@
     </span>
     <span class="logs__spacer"></span>
 
-    <button type="button" class="logs__btn">
-      <%= render "components/icon", name: "search", size: 13 %> filter
-    </button>
+    <div class="logs__tail" role="group" aria-label="Line count">
+      <% %w[200 1000 5000 all].each do |t| %>
+        <button type="button"
+                class="logs__tail-btn<%= ' is-active' if t == '200' %>"
+                data-action="logs#setTail"
+                data-logs-tail-param="<%= t %>"><%= t == "all" ? "All" : t %></button>
+      <% end %>
+    </div>
 
-    <label class="logs__follow">
+    <input type="text" class="logs__filter" placeholder="filter…"
+           aria-label="Filter log lines"
+           data-logs-target="filter"
+           data-action="input->logs#applyFilter">
+
+    <label class="logs__follow" data-logs-target="follow"
+           data-action="click->logs#toggleFollow">
       <span class="switch <%= 'is-on' if following %>" role="switch" aria-checked="<%= following %>"></span>
       follow
     </label>
   </div>
 
-  <div class="logs__body" id="<%= dom_id %>-body">
+  <div class="logs__body" id="<%= dom_id %>-body" data-logs-target="body">
     <% lines.each do |line| %>
       <div class="logline">
         <span class="logline__time"><%= line[:time] %></span>

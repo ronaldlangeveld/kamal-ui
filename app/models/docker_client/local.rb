@@ -272,8 +272,11 @@ class DockerClient
     # Docker multiplexes stdout/stderr with an 8-byte frame header when no TTY.
     # Strip frame headers if present, then split into lines.
     def parse_log_stream(raw, tail)
-      text = demux(raw)
-      text.each_line.map(&:chomp).reject(&:blank?).last(tail).map { |line| parse_log_line(line) }
+      lines = demux(raw).each_line.map(&:chomp).reject(&:blank?)
+      # tail may be the string "all" (Docker already returned everything it has);
+      # only slice when it's an integer count — Array#last("all") would raise.
+      lines = lines.last(tail) if tail.is_a?(Integer)
+      lines.map { |line| parse_log_line(line) }
     end
 
     def demux(raw)

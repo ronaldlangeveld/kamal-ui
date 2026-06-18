@@ -469,14 +469,40 @@
   font-size: var(--text-2xs); color: var(--term-dim);
   font-family: var(--font-mono);
 }
-.logs__btn {
-  display: inline-flex; align-items: center; gap: 5px;
-  height: 24px; padding: 0 8px; border-radius: var(--radius-xs);
-  font-family: var(--font-mono); font-size: var(--text-2xs);
-  color: var(--term-dim); border: 1px solid var(--term-line);
+/* Segmented tail (line-count) selector. */
+.logs__tail { display: inline-flex; }
+.logs__tail-btn {
+  appearance: none; cursor: pointer;
+  height: 24px; padding: 0 8px;
+  font-family: var(--font-mono); font-size: var(--text-2xs); line-height: 1;
+  color: var(--term-dim);
+  background: transparent;
+  border: 1px solid var(--term-line);
 }
-.logs__btn:hover { color: var(--term-text); border-color: var(--gray-700); }
-.logs__btn.is-on { color: var(--ok-fg); border-color: color-mix(in srgb, var(--ok-fg) 40%, var(--term-line)); }
+.logs__tail-btn:first-child { border-radius: var(--radius-xs) 0 0 var(--radius-xs); }
+.logs__tail-btn:last-child  { border-radius: 0 var(--radius-xs) var(--radius-xs) 0; }
+.logs__tail-btn + .logs__tail-btn { border-left: 0; }
+.logs__tail-btn:hover { color: var(--term-text); }
+.logs__tail-btn.is-active {
+  color: var(--ok-fg);
+  background: color-mix(in srgb, var(--ok-fg) 14%, transparent);
+  border-color: color-mix(in srgb, var(--ok-fg) 40%, var(--term-line));
+}
+
+/* Client-side filter input. */
+.logs__filter {
+  height: 24px; width: 140px; padding: 0 8px;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--term-text);
+  background: var(--term-bg);
+  border: 1px solid var(--term-line);
+  border-radius: var(--radius-xs);
+}
+.logs__filter::placeholder { color: var(--term-dim); }
+.logs__filter:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent-300) 50%, var(--term-line));
+}
 .switch {
   position: relative; width: 28px; height: 16px; border-radius: var(--radius-pill);
   background: var(--term-line); transition: background var(--dur) var(--ease); flex: none;
@@ -502,6 +528,9 @@
   align-items: baseline;
   white-space: pre-wrap; word-break: break-word;
 }
+/* The filter toggles [hidden]; .logline's display:grid would otherwise win
+   over the UA [hidden]{display:none} (class beats attribute), so re-assert it. */
+.logline[hidden] { display: none; }
 .logline__time { white-space: nowrap; }
 .logline:hover { background: rgba(255,255,255,0.025); }
 .logline__time { color: var(--term-dim); }
@@ -789,4 +818,8 @@
   /* Charts stack to one column; range selector can wrap below the title. */
   .charts { grid-template-columns: 1fr; }
   .chart-card__canvas { height: 160px; }
+
+  /* Log bar controls wrap instead of overflowing on narrow screens. */
+  .logs__bar { flex-wrap: wrap; row-gap: var(--space-2); }
+  .logs__filter { flex: 1 1 120px; width: auto; }
 }

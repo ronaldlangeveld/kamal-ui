@@ -143,7 +143,9 @@
   <div class="section"
        data-controller="logs"
        data-logs-url-value="<%= logs_app_path(@app.service, container: @primary.id, format: :turbo_stream) %>"
-       data-logs-interval-value="5000">
+       data-logs-interval-value="5000"
+       data-logs-tail-value="200"
+       data-logs-following-value="true">
     <div class="section__head">
       <span class="section__title">Logs</span>
       <span class="subtle" style="font-size: var(--text-xs)"><%= @primary.short_name %> · last <%= @logs.size %> lines</span>

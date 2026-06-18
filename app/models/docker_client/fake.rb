@@ -111,10 +111,17 @@ class DockerClient
         @env        = build_env
       end
 
+      # Demo log generator. Cycles the templates (varying the timestamp) up to the
+      # requested tail, capped at DEMO_MAX so the selector has something to show
+      # without synthesizing thousands of lines. "all" → the demo max.
+      DEMO_MAX = 300
+
       def logs_for(id, tail: 200)
         c = @containers[id]
         seed = id.to_s.bytes.sum
-        Array.new([ tail, 9 ].min) { |i| synth_line(c, seed + i, i) }
+        count = tail.to_s.downcase == "all" ? DEMO_MAX : [ tail.to_i, DEMO_MAX ].min
+        count = 0 if count.negative?
+        Array.new(count) { |i| synth_line(c, seed + i, i) }
       end
 
       private
