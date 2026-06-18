@@ -284,6 +284,11 @@
 .cell--mono { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
 .cell--tight { width: 1%; white-space: nowrap; }
 
+/* kamal-proxy request log: method bolded, long paths truncate within a cap so
+   the row stays scannable (full path in a title= tooltip). */
+.requests .req__method { font-weight: var(--weight-semibold); color: var(--text); }
+.requests .req__path { display: inline-block; max-width: 32ch; vertical-align: bottom; }
+
 /* ==========================================================================
    8. Container group (service > role > containers) — the dashboard centerpiece
    ========================================================================== */

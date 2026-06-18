@@ -7,6 +7,9 @@
 # Ignore bundler config.
 /.bundle
 
+# Ignore macOS folder metadata.
+.DS_Store
+
 # Ignore all environment files, but keep the committed template.
 /.env*
 !/.env.example

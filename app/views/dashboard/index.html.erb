@@ -151,6 +151,8 @@
               <%= button_to "Restart proxy", container_action_path(@proxy.id, container_action: "restart"),
                     method: :post, class: "btn btn--ghost btn--sm",
                     form: { data: { turbo_confirm: "Restart the proxy? Brief routing interruption." } } %>
+              <%= render "components/button", label: "Requests", variant: "ghost", size: "sm",
+                    href: proxy_requests_path, icon: capture { render "components/icon", name: "external", size: 14 } %>
               <%= render "components/button", label: "Domains", variant: "ghost", size: "sm",
                     href: domains_path, icon: capture { render "components/icon", name: "external", size: 14 } %>
             </div>

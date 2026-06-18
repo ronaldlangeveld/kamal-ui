@@ -16,6 +16,8 @@ Rails.application.routes.draw do
     end
   end
   resources :domains, only: :index
+  # kamal-proxy per-request access log (parsed from its container stdout).
+  get "requests" => "proxy#index", as: :proxy_requests
   get "activity" => "activity#index", as: :activity
 
   # Dashboard-wide resource chart data (JSON): latest CPU/Memory per running

@@ -50,6 +50,12 @@ class DockerClient
       @store.logs_for(id, tail: tail)
     end
 
+    # Synthesized kamal-proxy access log — newest first, in the documented shape
+    # (see ProxyRequestParser). Includes 4xx/5xx so the status color-coding shows.
+    def proxy_request_log(tail: 200)
+      @store.proxy_requests(tail: tail)
+    end
+
     def start!(container)   = transition(container, status: "running", health: "starting")
     def stop!(container)    = transition(container, status: "exited",  health: "none")
     def restart!(container) = transition(container, status: "running", health: "starting", restart: true)
@@ -124,7 +130,69 @@ class DockerClient
         Array.new(count) { |i| synth_line(c, seed + i, i) }
       end
 
+      # ~40 realistic kamal-proxy request records, NEWEST FIRST, in the shape
+      # ProxyRequestParser produces. A spread of methods/paths/statuses (incl.
+      # 404s + 500s) and durations from a few ms up to ~1.5s.
+      REQUEST_COUNT = 40
+
+      def proxy_requests(tail: 200)
+        n = [ tail.to_i, REQUEST_COUNT ].min
+        n = REQUEST_COUNT if tail.to_s.downcase == "all"
+        n = 0 if n.negative?
+        # idx 0 is the most recent; older entries get older timestamps.
+        Array.new(n) { |i| synth_request(i) }
+      end
+
       private
+
+      REQUEST_TEMPLATES = [
+        [ "blog-web", "GET",    "/articles",                 "page=2", 200 ],
+        [ "blog-web", "GET",    "/articles/hello-world",     nil,      200 ],
+        [ "blog-web", "GET",    "/assets/application.css",   nil,      304 ],
+        [ "blog-web", "POST",   "/articles",                 nil,      201 ],
+        [ "blog-web", "GET",    "/articles/does-not-exist",  nil,      404 ],
+        [ "blog-web", "GET",    "/up",                       nil,      200 ],
+        [ "blog-web", "PUT",    "/articles/42",              nil,      200 ],
+        [ "blog-web", "GET",    "/admin",                    nil,      302 ],
+        [ "blog-web", "POST",   "/comments",                 nil,      500 ],
+        [ "blog-web", "DELETE", "/articles/7",               nil,      204 ],
+        [ "api-web",  "GET",    "/v1/users",                 "limit=50", 200 ],
+        [ "api-web",  "GET",    "/v1/users/9001",            nil,      404 ],
+        [ "api-web",  "POST",   "/v1/sessions",              nil,      201 ],
+        [ "api-web",  "POST",   "/v1/orders",                nil,      422 ],
+        [ "api-web",  "GET",    "/v1/reports/monthly",       "month=6", 200 ],
+        [ "api-web",  "GET",    "/v1/search",                "q=kamal", 200 ],
+        [ "api-web",  "PUT",    "/v1/users/12/profile",      nil,      200 ],
+        [ "api-web",  "GET",    "/v1/internal/metrics",      nil,      500 ],
+        [ "api-web",  "DELETE", "/v1/orders/88",             nil,      204 ],
+        [ "api-web",  "GET",    "/v1/status",                nil,      503 ]
+      ].freeze
+
+      DURATIONS_MS = [ 3.2, 8.1, 12.5, 19.7, 34.0, 58.4, 92.6, 140.0, 310.0, 1480.0 ].freeze
+      REMOTE_ADDRS = [ "1.2.3.4", "203.0.113.7", "198.51.100.22", "192.0.2.55", "10.0.0.4" ].freeze
+
+      def synth_request(idx)
+        service, method, path, query, status = REQUEST_TEMPLATES[idx % REQUEST_TEMPLATES.size]
+        api      = service == "api-web"
+        host     = api ? "api.acme.com" : "blog.acme.com"
+        target   = api ? "10.0.0.5:4000" : "10.0.0.4:3000"
+        dur_ms   = DURATIONS_MS[(idx * 3) % DURATIONS_MS.size]
+        # Newest first: idx 0 is "now", each older row is ~1.7s further back.
+        time = (Time.current - (idx * 1.7).seconds)
+        {
+          time:        time.utc.iso8601(3),
+          method:      method,
+          host:        host,
+          path:        path,
+          query:       query,
+          status:      status,
+          duration_ms: dur_ms,
+          service:     service,
+          target:      target,
+          remote_addr: REMOTE_ADDRS[idx % REMOTE_ADDRS.size],
+          scheme:      "https"
+        }
+      end
 
       def c(attrs)
         Topology::Container.new(**attrs)

@@ -56,6 +56,18 @@ class DockerClient
       [] # container gone (e.g. removed) — degrade instead of 500ing
     end
 
+    # kamal-proxy logs one JSON object per request to stdout; we read them via
+    # `docker logs`, parse, and return NEWEST FIRST. logs() returns chronological
+    # and already rescues (returns [] when the container is gone), so this never
+    # raises. Retention is bounded by the proxy container's log rotation.
+    def proxy_request_log(tail: 200)
+      container = proxy
+      return [] unless container
+
+      messages = logs(container, tail: tail).map { |l| l[:message] }
+      ProxyRequestParser.parse_lines(messages).reverse
+    end
+
     def start!(container)   = lifecycle(container, "start")
     def stop!(container)    = lifecycle(container, "stop")
     def restart!(container) = lifecycle(container, "restart")

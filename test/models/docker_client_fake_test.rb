@@ -69,6 +69,32 @@ class DockerClientFakeTest < ActiveSupport::TestCase
     assert_nil @docker.stats("worker-web-1")
   end
 
+  test "proxy_request_log returns newest-first records with the documented shape" do
+    log = @docker.proxy_request_log(tail: 200)
+    assert log.any?, "fake synthesizes request records"
+
+    req = log.first
+    %i[time method host path status duration_ms service target remote_addr scheme].each do |key|
+      assert req.key?(key), "request hash has #{key}"
+    end
+    assert_kind_of Integer, req[:status]
+    assert_kind_of Numeric, req[:duration_ms]
+
+    # Newest first: timestamps are non-increasing.
+    times = log.map { |r| Time.zone.parse(r[:time]) }
+    assert_equal times, times.sort.reverse
+  end
+
+  test "proxy_request_log includes at least one 4xx and one 5xx (for color-coding)" do
+    statuses = @docker.proxy_request_log(tail: 200).map { |r| r[:status] }
+    assert statuses.any? { |s| (400..499).cover?(s) }, "has a 4xx"
+    assert statuses.any? { |s| (500..599).cover?(s) }, "has a 5xx"
+  end
+
+  test "proxy_request_log respects a smaller tail" do
+    assert_equal 5, @docker.proxy_request_log(tail: 5).size
+  end
+
   test "stats_for covers only running containers" do
     containers = @docker.apps.flat_map(&:containers)
     running    = containers.select(&:running?)

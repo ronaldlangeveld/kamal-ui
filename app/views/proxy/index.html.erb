@@ -1,0 +1,66 @@
+<% content_for :title, "Requests — kamal·ui" %>
+
+<div class="page-head">
+  <div class="row-between wrap">
+    <div>
+      <h1>Requests</h1>
+      <p class="page-head__desc">
+        Live request log from kamal-proxy · last <%= ProxyController::TAIL %> · newest first ·
+        <span class="subtle">retention is bounded by the proxy container's log rotation</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<% if @proxy %>
+  <%# Auto-refreshing frame (the shared refresh controller, not a new poller):
+      it sets src on the first tick then reload()s every 5s; pauses while the tab
+      is hidden. target=_top so any inner link breaks out to the whole page. %>
+  <turbo-frame id="proxy-requests" target="_top"
+      data-controller="refresh"
+      data-refresh-interval-value="5000"
+      data-refresh-url-value="<%= proxy_requests_path %>">
+    <% if @requests.any? %>
+      <div class="table-wrap">
+        <table class="table requests">
+          <thead>
+            <tr>
+              <th class="cell--tight">Time</th>
+              <th class="cell--tight">Method</th>
+              <th class="cell--tight">Status</th>
+              <th>Host</th>
+              <th>Path</th>
+              <th class="cell--num">Duration</th>
+              <th>Service</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @requests.each do |req| %>
+              <tr>
+                <td class="cell--tight tnum"><%= request_time(req[:time]) %></td>
+                <td class="cell--tight"><span class="mono req__method"><%= req[:method] %></span></td>
+                <td class="cell--tight">
+                  <span class="pill" data-status="<%= status_tone(req[:status]) %>">
+                    <span class="pill__dot" aria-hidden="true"></span><%= req[:status] %>
+                  </span>
+                </td>
+                <td class="cell--mono"><%= req[:host] %></td>
+                <td class="cell--mono">
+                  <span class="truncate req__path" title="<%= req[:path] %>"><%= req[:path] %></span>
+                </td>
+                <td class="cell--num tnum"><%= request_duration(req[:duration_ms]) %></td>
+                <td class="muted"><%= req[:service] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <%= render "components/empty", title: "No requests logged yet.",
+            desc: "kamal-proxy hasn't logged any requests in its retained output yet. New traffic will appear here within a few seconds." %>
+    <% end %>
+  </turbo-frame>
+<% else %>
+  <%= render "components/empty", title: "kamal-proxy not found",
+        desc: "No kamal-proxy container is running on this host, so there's no request log to read." %>
+<% end %>

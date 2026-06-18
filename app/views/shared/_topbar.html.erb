@@ -1,7 +1,7 @@
 <%#
   Top bar — the only persistent chrome. Slim, quiet, sticky.
   Locals (all optional, default to demo values):
-    current_nav — :dashboard | :domains | :activity  (highlights nav item)
+    current_nav — :dashboard | :domains | :requests | :activity  (highlights nav item)
     connected   — boolean for the connection-status dot
 %>
 <% current_nav ||= local_assigns[:current_nav] || :dashboard %>
@@ -17,6 +17,7 @@
   <nav class="topbar__nav" aria-label="Primary">
     <a class="nav-item" href="<%= root_path %>"    <%= 'aria-current=page'.html_safe if current_nav == :dashboard %>>Dashboard</a>
     <a class="nav-item" href="<%= domains_path %>" <%= 'aria-current=page'.html_safe if current_nav == :domains %>>Domains</a>
+    <a class="nav-item" href="<%= proxy_requests_path %>" <%= 'aria-current=page'.html_safe if current_nav == :requests %>>Requests</a>
     <a class="nav-item" href="<%= activity_path %>" <%= 'aria-current=page'.html_safe if current_nav == :activity %>>Activity</a>
   </nav>
 

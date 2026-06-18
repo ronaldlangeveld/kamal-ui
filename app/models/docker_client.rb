@@ -46,6 +46,10 @@ class DockerClient
   # @return [Array<Hash>] { time:, level:, message: }
   def logs(_container, tail: 200, since: nil) = raise NotImplementedError
 
+  # kamal-proxy's per-request access log, parsed from its container stdout.
+  # @return [Array<Hash>] request hashes (see ProxyRequestParser), NEWEST FIRST
+  def proxy_request_log(tail: 200) = raise NotImplementedError
+
   def start!(_container)   = raise NotImplementedError
   def stop!(_container)    = raise NotImplementedError
   def restart!(_container) = raise NotImplementedError
