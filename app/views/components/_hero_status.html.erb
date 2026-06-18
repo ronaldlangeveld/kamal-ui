@@ -15,22 +15,22 @@
   <div class="hero__main">
     <span class="hero__beacon" aria-hidden="true"><span class="hero__beacon-dot"></span></span>
     <div class="hero__text">
-      <div class="hero__row">
-        <h2 class="hero__label"><%= label %></h2>
-      </div>
+      <h2 class="hero__label"><%= label %></h2>
       <p class="hero__headline"><%= headline %></p>
-      <% if local_assigns[:chips].present? %>
-        <div class="hero__chips">
-          <% chips.each do |chip_label, chip_value| %>
-            <span class="hero__chip">
-              <span class="hero__chip-v"><%= chip_value %></span>
-              <span class="hero__chip-k"><%= chip_label %></span>
-            </span>
-          <% end %>
-        </div>
-      <% end %>
     </div>
   </div>
+  <% if local_assigns[:chips].present? %>
+    <%# Counts ride on the right of the band so it reads balanced across the full
+        width (they wrap below the headline on narrow screens). %>
+    <div class="hero__chips">
+      <% chips.each do |chip_label, chip_value| %>
+        <span class="hero__chip">
+          <span class="hero__chip-v"><%= chip_value %></span>
+          <span class="hero__chip-k"><%= chip_label %></span>
+        </span>
+      <% end %>
+    </div>
+  <% end %>
   <% if local_assigns[:action].present? %>
     <div class="hero__action"><%= action.html_safe %></div>
   <% end %>

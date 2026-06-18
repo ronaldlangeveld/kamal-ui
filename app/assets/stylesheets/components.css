@@ -890,13 +890,16 @@
 .hero[data-status="down"]     { --_fg: var(--bad-fg); --_bd: var(--bad-bd); }
 .hero__main { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
 .hero__beacon {
-  flex: none; width: 44px; height: 44px; border-radius: var(--radius-pill);
-  display: grid; place-items: center;
-  background: color-mix(in srgb, var(--_fg) 14%, transparent);
+  flex: none; display: grid; place-items: center;
+  width: 16px; height: 16px; margin: 0 6px;
 }
+/* A solid status light with two soft halo rings — reads as "live", not an empty
+   disc. The halo is box-shadow so it bleeds into the gap without taking layout. */
 .hero__beacon-dot {
-  width: 12px; height: 12px; border-radius: 50%; background: var(--_fg);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--_fg) 20%, transparent);
+  width: 14px; height: 14px; border-radius: 50%; background: var(--_fg);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--_fg) 16%, transparent),
+    0 0 0 9px color-mix(in srgb, var(--_fg) 7%, transparent);
   position: relative;
 }
 .hero[data-status="running"] .hero__beacon-dot::after {
@@ -913,7 +916,7 @@
   font-size: var(--text-md); color: var(--text-muted);
   line-height: var(--leading-normal); margin-top: 2px;
 }
-.hero__chips { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin-top: var(--space-3); }
+.hero__chips { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: var(--space-3) var(--space-5); }
 .hero__chip { display: inline-flex; align-items: baseline; gap: 6px; }
 .hero__chip-v {
   font-size: var(--text-md); font-weight: var(--weight-bold);
@@ -1110,6 +1113,8 @@
   .hero { padding: var(--space-5); gap: var(--space-4); }
   .hero__label { font-size: var(--text-lg); }
   .hero__action { width: 100%; }
+  /* Chips wrap under the headline now, so read them left-to-right, not right-aligned. */
+  .hero__chips { justify-content: flex-start; }
 
   /* Summary strip: a column grid would cram 6 cells off-screen. Wrap to a tidy
      grid (auto-fit) where each cell keeps a comfortable min width; borders flip
