@@ -26,7 +26,7 @@
 
 .wordmark {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 1px;
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
@@ -35,6 +35,7 @@
 }
 .wordmark__dot { color: var(--accent); margin: 0 1px; }
 .wordmark__sub { color: var(--text-faint); font-weight: var(--weight-normal); }
+.wordmark__logo { height: 24px; width: auto; margin-right: 8px; flex: none; }
 
 .topbar__nav { display: flex; align-items: center; gap: 2px; margin-left: var(--space-2); }
 .topbar__spacer { flex: 1 1 auto; }
@@ -608,7 +609,11 @@
   box-shadow: var(--shadow-sm);
   padding: var(--space-8) var(--space-6) var(--space-6);
 }
-.auth__brand { display: flex; justify-content: center; margin-bottom: var(--space-6); }
+.auth__brand {
+  display: flex; flex-direction: column; align-items: center;
+  gap: var(--space-3); margin-bottom: var(--space-6);
+}
+.auth__logo { height: 56px; width: auto; }
 .auth__title { text-align: center; font-size: var(--text-xl); }
 .auth__desc { text-align: center; color: var(--text-muted); font-size: var(--text-sm); margin: var(--space-2) 0 var(--space-6); }
 
