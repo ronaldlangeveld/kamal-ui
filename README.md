@@ -11,6 +11,7 @@ straight from the Docker Engine API. No agent to install. No source of truth but
 Docker itself.
 
 <p>
+  <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-F59E0B">
   <img alt="Rails" src="https://img.shields.io/badge/Rails-8.1-CC0000?logo=rubyonrails&logoColor=white">
   <img alt="Ruby" src="https://img.shields.io/badge/Ruby-4.0-CC342D?logo=ruby&logoColor=white">
   <img alt="Built for Kamal" src="https://img.shields.io/badge/built%20for-Kamal-2DD4BF">
@@ -23,6 +24,15 @@ Docker itself.
 <img src="screenshots/dashboard.png" alt="kamal·ui dashboard" width="100%">
 
 </div>
+
+> [!WARNING]
+> **kamal·ui is in early beta.** It's a young, single-maintainer project under
+> active development — expect rough edges, bugs, and breaking changes between
+> releases, and **no upgrade guarantees yet**. It performs real, destructive
+> actions on your containers (stop / remove / route removal), so try it on a
+> non-critical host first and keep backups. Please don't treat it as
+> battle-tested production software just yet. That said — it's genuinely useful
+> today, and [bug reports and feedback](https://github.com/ronaldlangeveld/kamal-ui/issues) are hugely welcome. 🌿
 
 ## What is kamal·ui?
 
