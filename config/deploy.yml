@@ -19,6 +19,16 @@ image: <%= ENV.fetch("KAMAL_UI_IMAGE", "kamal_ui") %>
 servers:
   web:
     - <%= must.("KAMAL_UI_SERVER") %>
+  # Dedicated background-job container: runs the Solid Queue supervisor (workers
+  # + the recurring scheduler that samples metrics every 30s) in its OWN
+  # container, so it never competes with web for CPU/RAM and keeps running across
+  # web restarts/deploys. Same host. Because Solid Queue runs here, it is NOT
+  # also run in Puma (SOLID_QUEUE_IN_PUMA is intentionally unset below — running
+  # both would double-run the supervisor).
+  job:
+    hosts:
+      - <%= must.("KAMAL_UI_SERVER") %>
+    cmd: bin/jobs
 
 # Public domain + automatic Let's Encrypt TLS via kamal-proxy.
 proxy:
@@ -44,8 +54,10 @@ env:
   secret:
     - RAILS_MASTER_KEY
   clear:
-    # Run the Solid Queue Supervisor inside the web server's Puma process.
-    SOLID_QUEUE_IN_PUMA: true
+    # Solid Queue runs in the dedicated `job` role above (bin/jobs), NOT in Puma,
+    # so SOLID_QUEUE_IN_PUMA is intentionally LEFT UNSET here. Don't add it back —
+    # config/puma.rb loads the plugin on mere presence of the var, and even
+    # "false" is truthy in Ruby, so any value would re-run the supervisor in web.
 
     # --- kamal-ui runtime backend ------------------------------------------
     # Talk to real Docker (via the docker-proxy accessory below) instead of the
